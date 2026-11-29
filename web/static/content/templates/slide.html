@@ -3,8 +3,7 @@
   スライドテンプレート
 
   想定用途:
-  - このHTMLをヘッドレスブラウザ(Puppeteer/Playwright等)でPDF化し、
-    web/static/content/slides/<id>.pdf として配置する(現状このPDF化処理自体は未実装、別途スクリプト化が必要)。
+  - このHTMLを web/static/content/slides/<id>.html として配置する。
   - 1スライド = 1つの .slide 要素 = 印刷1ページ = 1920x1080px。
   - .slide の直下は .cols-1(1カラム)または .cols-2(2カラム)を選ぶ。
   - 画像は <img> (写真・図表など実ファイルを差し替える用途)と <svg> (アイコン・装飾などコード側で完結する図形)を使い分ける。

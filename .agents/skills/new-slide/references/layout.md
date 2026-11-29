@@ -30,9 +30,3 @@
 `node web/scripts/validate-slide-layout.mjs "web/static/content/slides/<id>.html"` は `puppeteer-core` でローカルのChrome/Chromiumを使い、各 `.slide` が1920×1080pxに収まるかを実測する。budoux-jaとWebフォント適用後の改行も反映される。文章量、フォントサイズ、画像サイズを変更したら再実行する。
 
 `NG` なら該当スライドの文章量・画像サイズを調整して再実行する。見出しと本文の間隔が不統一なら、`.slide-inner`/`.cols-1`/`.cols-2` 直下の子要素のインライン `margin` と `gap` の二重加算を確認する。Chrome/Chromiumが無く実行できない場合は理由を完了報告に明示する。記事・書評用の `validate-content.sh` はHTML構造を検証しない。
-
-## PDF化
-
-レイアウト検証が `OK` になったら、`node web/scripts/export-slide-pdf.mjs "web/static/content/slides/<id>.html"` で同名のPDFを出力する。テンプレートの `@page { size: 1920px 1080px; margin: 0 }` と `preferCSSPageSize: true` を使い、各 `.slide` を1ページにする。
-
-ChromiumはCSSのpxをPDFのptへ換算するため、Ghostscriptが無い場合、PDFの `/MediaBox` は `[0 0 1440 810]` になる。スクリプトはGhostscript (`gs`) があれば `-dPDFFitPage` で内容をベクターのまま拡大し、`/MediaBox` を `[0 0 1920 1080]` に補正する。Ghostscriptが無くてもPDF化自体は可能。`.slide` が無い、ファイルが無い、補正に失敗したなどの `NG` は修正して再実行する。Chrome/Chromiumが無くPDF化できない場合は理由と実行コマンドをユーザーに伝える。

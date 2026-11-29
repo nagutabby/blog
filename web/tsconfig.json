@@ -18,7 +18,6 @@
     "node_modules",
     "build",
     "dist",
-    "scripts/export-slide-pdf.mjs",
     "scripts/validate-slide-layout.mjs",
     "scripts/validate-slide-content.mjs",
     "scripts/validate-slide-content.test.mjs"

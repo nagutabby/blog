@@ -8,9 +8,9 @@ export type Slide = { id: string; url: string };
 
 export function slidesFromFiles(files: string[]): Slide[] {
   return files
-    .filter((file) => file.endsWith('.pdf'))
+    .filter((file) => file.endsWith('.html'))
     .sort()
-    .map((file) => ({ id: file.slice(0, -4), url: `/content/slides/${file}` }));
+    .map((file) => ({ id: file.slice(0, -5), url: `/content/slides/${file}` }));
 }
 
 export function getSlides(): Slide[] {

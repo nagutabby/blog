@@ -1,6 +1,6 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
-import PDFViewer from '$lib/components/PDFViewer.svelte';
+import HtmlSlideViewer from '$lib/components/HtmlSlideViewer.svelte';
 import { getSlide, getSlides } from '$lib/server/slides';
 
 export function getStaticPaths() {
@@ -14,6 +14,6 @@ const image = '/images/Microsoft-Fluentui-Emoji-3d-Package-3d.1024.png';
 
 <SiteLayout {title} {description} {image}>
   <main class="container px-3 lg:px-12 py-10 mx-auto">
-    <PDFViewer url={slide.url} client:load />
+    <HtmlSlideViewer url={slide.url} client:load />
   </main>
 </SiteLayout>

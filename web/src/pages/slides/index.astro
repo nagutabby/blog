@@ -1,7 +1,7 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import SiteHeader from '../../components/SiteHeader.astro';
-import PDFThumbnail from '$lib/components/PDFThumbnail.svelte';
+import HtmlSlideViewer from '$lib/components/HtmlSlideViewer.svelte';
 import { getSlides } from '$lib/server/slides';
 
 const slides = getSlides();
@@ -18,9 +18,9 @@ const description = 'LT会で使ったスライドをまとめています';
     ) : (
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {slides.map((slide) => (
-          <div class="card shadow-md hover:shadow-lg transition-shadow">
+          <div class="card rounded-none shadow-md hover:shadow-lg transition-shadow">
             <a href={`/slides/${slide.id}`}>
-              <PDFThumbnail url={slide.url} client:visible />
+              <HtmlSlideViewer url={slide.url} interactive={false} client:visible />
             </a>
           </div>
         ))}

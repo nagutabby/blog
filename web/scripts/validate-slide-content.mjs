@@ -1,0 +1,375 @@
+// スライドHTMLの文章・構成を静的に検証するスクリプト。
+// レイアウト(1920x1080pxに収まるか)は validate-slide-layout.mjs の責務で、こちらは
+// 本文の表記ルールと、デッキ全体の構成・具体性の目安だけを検証する(ブラウザは使わない)。
+// ルールの根拠は .agents/skills/new-slide/references/writing.md と structure.md を参照。
+//
+// 判定は2段階に分ける。
+//   NG  : 表記ルール違反など機械的に直せるもの。1件でもあれば終了コード1。
+//   WARN: 構成・具体性の目安(文字数の詰め込み、同じ形式の連続など)。終了コードには影響しない。
+//         意図があるなら残してよいが、完了報告で理由を説明する。
+//
+// 使い方:
+//   node web/scripts/validate-slide-content.mjs web/static/content/slides/<id>.html [...]
+//   node web/scripts/validate-slide-content.mjs --fix web/static/content/slides/<id>.html
+//     --fix は、半角英数字と日本語の間の半角スペース(space)だけを自動で削除してから検証する。
+//     日付・句点・構成などは意味を変えるため自動修正せず、NG/WARNとして報告するだけにする。
+//
+// <pre>(コード例)・<script>・<style> の中身は検証対象外。コード中の日付や空白は自由に書ける。
+
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { JSDOM } from 'jsdom';
+
+// ひらがな・カタカナ(中点「・」U+30FBを除く)・漢字・々・〆。半角英数字との間の空白を検出する対象
+const JA = '\\u3040-\\u309f\\u30a0-\\u30fa\\u30fc-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff\\u3005\\u3006';
+const SPACE_AFTER_ASCII = new RegExp(`([A-Za-z0-9%)\\]}])[ \\u00a0]+([${JA}])`, 'u');
+const SPACE_BEFORE_ASCII = new RegExp(`([${JA}])[ \\u00a0]+([A-Za-z0-9(\\[])`, 'u');
+
+const ISO_DATE = /(?<![\d.])\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?![\d])/;
+const POLITE_ENDING = /(です|ます|でした|ました|ません|ください)$/;
+const EMOJI = /\p{Extended_Pictographic}/u;
+const UNNAMED_HTTP_STATUS = /\bHTTP ?[1-5]\d{2}\b(?!\s*[(（])/;
+const BARE_STATUS_VERB = /(?<![A-Za-z0-9.,])[1-5]\d{2}(?= ?(?:を返す|が返る|で失敗|エラー|ステータス))/;
+const FILE_PATH = /[\w.-]+\/[\w./-]+\.[A-Za-z]{1,5}\b/;
+const IDENTIFIER = /\b[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*\b|\b[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+\b/g;
+
+// テンプレートのプレースホルダー文言。置き換え忘れを検出する
+const PLACEHOLDERS = [
+  'スライドタイトルを入力',
+  'サブタイトルや発表内容',
+  '発表者名',
+  'セクション見出しを入力',
+  '見出しを入力',
+  '要点1: 補足説明',
+  '数値を入力',
+  '出典: 必要な場合はここに記載',
+  'example.com',
+];
+
+const MAX_IMPACT_SLIDES = 2;
+const MAX_BODY_CHARS = 240; // 表紙・参考文献・コード以外の1枚あたりの本文文字数の目安
+const MAX_LIST_ITEMS = 5;
+const MAX_TABLE_ROWS = 6;
+const MAX_CODE_LINES = 10;
+const MAX_CODE_LINE_LENGTH = 80;
+const MAX_CODE_SLIDE_RATIO = 0.3;
+const MAX_IDENTIFIERS_PER_SLIDE = 2;
+const MAX_SAME_LAYOUT_RUN = 2;
+
+const INLINE_TAGS = new Set(['SPAN', 'BUDOUX-JA', 'A', 'STRONG', 'EM', 'B', 'I', 'CODE', 'SMALL', 'SUB', 'SUP', 'MARK', 'ABBR']);
+const SKIPPED_TAGS = new Set(['PRE', 'SCRIPT', 'STYLE', 'SVG']);
+
+/** 要素の表示テキストを、ブロック要素の境界で行に分けて返す(コード例は除く) */
+function collectLines(root) {
+  const lines = [];
+  let current = '';
+  const flush = () => {
+    const text = current.replace(/\s+/g, ' ').trim();
+    if (text) lines.push(text);
+    current = '';
+  };
+  const walk = (node) => {
+    if (node.nodeType === 3) {
+      // 改行を含む空白だけのテキストは、HTMLの整形によるもので表示されない
+      if (/^\s*$/.test(node.textContent) && node.textContent.includes('\n')) return;
+      current += node.textContent;
+      return;
+    }
+    if (node.nodeType !== 1) return;
+    const tag = node.tagName.toUpperCase();
+    // ページ番号は表示時にスクリプトが挿入する値のため検査しない
+    if (SKIPPED_TAGS.has(tag) || node.classList.contains('page-number')) {
+      flush();
+      return;
+    }
+    const inline = INLINE_TAGS.has(tag);
+    if (!inline || tag === 'BR') flush();
+    for (const child of node.childNodes) walk(child);
+    if (!inline) flush();
+  };
+  walk(root);
+  flush();
+  return lines;
+}
+
+function excerpt(line, index, length = 0) {
+  const start = Math.max(0, index - 12);
+  return line.slice(start, index + length + 12);
+}
+
+/** スライドの主な構成要素から、リズムの検査に使う形式名を返す */
+function layoutOf(slide) {
+  if (slide.classList.contains('slide--cover')) return 'cover';
+  if (slide.classList.contains('slide--impact')) return 'impact';
+  if (slide.querySelector('ol.references')) return 'references';
+  const candidates = [
+    ['pre.code-block', 'code'],
+    ['table.simple-table', 'table'],
+    ['.bar-chart', 'bar-chart'],
+    ['.flow-compare', 'flow-compare'],
+    ['.flow-diagram', 'flow-diagram'],
+    ['.statement-compare', 'statement-compare'],
+    ['.minimal-list', 'minimal-list'],
+    ['.stat-list', 'stat-list'],
+    ['.chat-thread', 'chat'],
+    ['.sticky-board', 'sticky'],
+    ['.card-grid', 'card-grid'],
+    ['.compare', 'compare'],
+    ['ul.bullets, ol.bullets', 'bullets'],
+  ];
+  for (const [selector, name] of candidates) {
+    if (slide.querySelector(selector)) return name;
+  }
+  return 'other';
+}
+
+// タグ・コード・コメントなど、本文のテキストではない部分(自動修正の対象外)
+const NON_TEXT = /(<pre\b[\s\S]*?<\/pre>|<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<!--[\s\S]*?-->|<[^>]+>)/;
+
+/**
+ * 本文のテキストから、半角英数字と日本語の間の半角スペースを削除する。
+ * HTMLの整形やタグは変えない。コード例・data-keep-space を持つ要素の中は触らない。
+ * 戻り値は { html, count }。countは削除した箇所の数。
+ */
+export function fixSpaces(html) {
+  let count = 0;
+  let keepTag = null; // data-keep-space を持つ要素の閉じタグを待っている間は修正しない
+  const countedRemoval = (_match, before, after) => {
+    count += 1;
+    return before + after;
+  };
+  const parts = html.split(NON_TEXT).map((part, index) => {
+    if (index % 2 === 1) {
+      const open = /^<([A-Za-z][\w-]*)\b[^>]*\sdata-keep-space\b[^>]*>$/.exec(part);
+      if (open && !part.endsWith('/>')) keepTag = open[1].toLowerCase();
+      else if (keepTag && new RegExp(`^</${keepTag}\\s*>$`, 'i').test(part)) keepTag = null;
+      return part;
+    }
+    if (keepTag) return part;
+    return part
+      .replace(new RegExp(SPACE_AFTER_ASCII.source, 'gu'), countedRemoval)
+      .replace(new RegExp(SPACE_BEFORE_ASCII.source, 'gu'), countedRemoval);
+  });
+  return { html: parts.join(''), count };
+}
+
+/**
+ * スライドHTMLの文字列を検証し、指摘の配列を返す。
+ * 指摘は { level: 'NG' | 'WARN', slide: number | null, rule, message, excerpt }。
+ */
+export function checkSlideContent(html) {
+  const doc = new JSDOM(html).window.document;
+  const findings = [];
+  const add = (level, slide, rule, message, text = '') =>
+    findings.push({ level, slide, rule, message, excerpt: text });
+
+  const slides = [...doc.querySelectorAll('.slide')];
+  if (slides.length < 2) {
+    add('NG', null, 'structure', `スライドが${slides.length}枚しかありません(表紙と参考文献を含め2枚以上必要)`);
+    return findings;
+  }
+
+  // ---- 構成 ----
+  const cover = slides[0];
+  const coverTitle = cover.querySelector('h1')?.textContent.replace(/\s+/g, ' ').trim() ?? '';
+  if (!cover.classList.contains('slide--cover') || !coverTitle) {
+    add('NG', 1, 'structure', '1枚目は表紙(.slide--cover)で、h1にタイトルを入れる');
+  }
+  slides.forEach((slide, i) => {
+    if (i > 0 && slide.classList.contains('slide--cover')) {
+      add('NG', i + 1, 'structure', '表紙(.slide--cover)は1枚目だけにする');
+    }
+    if (i < slides.length - 1 && slide.querySelector('ol.references')) {
+      add('NG', i + 1, 'structure', '参考文献は最終ページだけにする');
+    }
+  });
+  const last = slides[slides.length - 1];
+  if (!last.querySelector('ol.references li')) {
+    add('NG', slides.length, 'structure', '最終ページは参考文献(ol.references)にする');
+  }
+  const docTitle = doc.title.replace(/\s+/g, ' ').trim();
+  if (coverTitle && docTitle !== coverTitle) {
+    add('NG', null, 'structure', `<title>と表紙のh1が一致しません: "${docTitle}" / "${coverTitle}"`);
+  }
+  const impactCount = slides.filter((slide) => slide.classList.contains('slide--impact')).length;
+  if (impactCount > MAX_IMPACT_SLIDES) {
+    add('NG', null, 'structure', `高橋メソッド風(.slide--impact)は${MAX_IMPACT_SLIDES}枚まで(現在${impactCount}枚)`);
+  }
+  slides.forEach((slide, i) => {
+    const layout = layoutOf(slide);
+    if (layout === 'cover' || layout === 'impact') return;
+    if (!slide.querySelector('h2')?.textContent.trim()) {
+      add('NG', i + 1, 'structure', 'h2の見出しがありません');
+    }
+  });
+
+  // ---- 表記(全文: 見出し・本文・注記・参考文献) ----
+  slides.forEach((slide, i) => {
+    const n = i + 1;
+    const lines = collectLines(slide);
+
+    // ユーザーが指定した表記など、意図的に空白を残す要素(data-keep-space)は空白の検査から外す
+    const spaceTarget = slide.cloneNode(true);
+    spaceTarget.querySelectorAll('[data-keep-space]').forEach((el) => el.remove());
+    for (const line of collectLines(spaceTarget)) {
+      for (const match of line.matchAll(new RegExp(SPACE_AFTER_ASCII.source, 'gu'))) {
+        add('NG', n, 'space', '半角英数字と日本語の間に半角スペースを入れない', excerpt(line, match.index, match[0].length));
+      }
+      for (const match of line.matchAll(new RegExp(SPACE_BEFORE_ASCII.source, 'gu'))) {
+        add('NG', n, 'space', '日本語と半角英数字の間に半角スペースを入れない', excerpt(line, match.index, match[0].length));
+      }
+    }
+
+    for (const line of lines) {
+      const date = ISO_DATE.exec(line);
+      if (date) {
+        add('NG', n, 'date', '日付は「YYYY年MM月DD日」の形式にする', date[0]);
+      }
+      const period = line.indexOf('。');
+      if (period !== -1) {
+        add('NG', n, 'period', '句点「。」を使わない(文は体言止め・言い切りにする)', excerpt(line, period, 1));
+      }
+      if (POLITE_ENDING.test(line)) {
+        add('NG', n, 'polite', '敬体(です・ます)を使わない', line.slice(-16));
+      }
+      const emoji = EMOJI.exec(line);
+      if (emoji) {
+        add('NG', n, 'emoji', '絵文字を使わない', excerpt(line, emoji.index, emoji[0].length));
+      }
+      for (const placeholder of PLACEHOLDERS) {
+        if (line.includes(placeholder)) {
+          add('NG', n, 'placeholder', 'テンプレートの文言が残っている', placeholder);
+        }
+      }
+      const unnamed = UNNAMED_HTTP_STATUS.exec(line);
+      if (unnamed) {
+        add('WARN', n, 'status-code', 'HTTPステータスは名称を併記する(例: HTTP 501(Not Implemented))', unnamed[0]);
+      }
+      const bare = unnamed ? null : BARE_STATUS_VERB.exec(line);
+      if (bare) {
+        add('WARN', n, 'status-code', '数値だけでは意味が伝わらない。HTTPステータスの名称を併記する', excerpt(line, bare.index, bare[0].length));
+      }
+    }
+  });
+
+  // ---- 具体性・密度(コード例と注記は除く本文) ----
+  let codeSlides = 0;
+  slides.forEach((slide, i) => {
+    const n = i + 1;
+    const layout = layoutOf(slide);
+    const body = slide.cloneNode(true);
+    body.querySelectorAll('.slide-footer').forEach((el) => el.remove());
+    const lines = collectLines(body);
+
+    if (layout === 'code') {
+      codeSlides += 1;
+      for (const pre of slide.querySelectorAll('pre.code-block')) {
+        const codeLines = pre.textContent.replace(/\n$/, '').split('\n');
+        if (codeLines.length > MAX_CODE_LINES) {
+          add('WARN', n, 'specificity', `コード例が長い(${codeLines.length}行)。${MAX_CODE_LINES}行以内に絞る`);
+        }
+        const longest = Math.max(...codeLines.map((line) => line.length));
+        if (longest > MAX_CODE_LINE_LENGTH) {
+          add('WARN', n, 'specificity', `コードの1行が長い(${longest}文字)。${MAX_CODE_LINE_LENGTH}文字以内に整形する`);
+        }
+      }
+    }
+
+    if (layout !== 'cover' && layout !== 'references') {
+      const chars = lines.join('').length;
+      if (chars > MAX_BODY_CHARS) {
+        add('WARN', n, 'density', `本文が長い(${chars}文字)。${MAX_BODY_CHARS}文字以内を目安に、削るか分割する`);
+      }
+      const text = lines.join('\n');
+      const path = FILE_PATH.exec(text);
+      if (path) {
+        add('WARN', n, 'specificity', 'ファイルパスは出典の注記にだけ書く。本文は何が得られたかを書く', path[0]);
+      }
+      const identifiers = [...new Set(text.match(IDENTIFIER) ?? [])];
+      if (identifiers.length > MAX_IDENTIFIERS_PER_SLIDE) {
+        add('WARN', n, 'specificity', `コード上の識別子が多い(${identifiers.length}個)。具体的に見せるのはコード例に限る`, identifiers.join(', '));
+      }
+    }
+
+    const bulletItems = slide.querySelectorAll('ul.bullets > li, ol.bullets > li').length;
+    const minimalItems = slide.querySelectorAll('.minimal-item').length;
+    const listItems = Math.max(bulletItems, minimalItems);
+    if (listItems > MAX_LIST_ITEMS) {
+      add('WARN', n, 'density', `箇条書きが多い(${listItems}項目)。${MAX_LIST_ITEMS}項目以内にする`);
+    }
+    const tableRows = slide.querySelectorAll('table.simple-table tbody tr').length;
+    if (tableRows > MAX_TABLE_ROWS) {
+      add('WARN', n, 'density', `表の行が多い(${tableRows}行)。比較軸を絞って${MAX_TABLE_ROWS}行以内にする`);
+    }
+  });
+  if (codeSlides / slides.length > MAX_CODE_SLIDE_RATIO) {
+    add('WARN', null, 'specificity', `コード例のスライドが多い(${codeSlides}/${slides.length}枚)。全体の${MAX_CODE_SLIDE_RATIO * 100}%以内を目安にする`);
+  }
+
+  // ---- リズム: 同じ形式が3枚以上続かない ----
+  const layouts = slides.map(layoutOf);
+  let runStart = 0;
+  for (let i = 1; i <= layouts.length; i += 1) {
+    if (i < layouts.length && layouts[i] === layouts[runStart]) continue;
+    const runLength = i - runStart;
+    if (runLength > MAX_SAME_LAYOUT_RUN && layouts[runStart] !== 'other') {
+      add('WARN', runStart + 1, 'rhythm', `同じ形式(${layouts[runStart]})が${runLength}枚続いている(${runStart + 1}〜${i}枚目)`);
+    }
+    runStart = i;
+  }
+
+  return findings;
+}
+
+function report(path, findings) {
+  const sorted = [...findings].sort((a, b) => (a.slide ?? 0) - (b.slide ?? 0));
+  for (const f of sorted) {
+    const where = f.slide ? `${f.slide}枚目` : '全体';
+    const detail = f.excerpt ? ` : ${f.excerpt}` : '';
+    console.log(`${f.level}: ${where} [${f.rule}] ${f.message}${detail}`);
+  }
+  const ng = findings.filter((f) => f.level === 'NG').length;
+  const warn = findings.length - ng;
+  if (ng === 0) {
+    console.log(`OK: 表記ルールの違反はありません(${path})${warn ? `。WARN ${warn}件は意図を確認する` : ''}`);
+  } else {
+    console.log(`NG: ${ng}件の違反があります(${path})`);
+  }
+  return ng;
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const fix = args.includes('--fix');
+  const targets = args.filter((arg) => !arg.startsWith('--'));
+  if (targets.length === 0) {
+    console.error('使い方: node web/scripts/validate-slide-content.mjs [--fix] <path/to/slide.html> [...]');
+    process.exitCode = 1;
+    return;
+  }
+  let failed = false;
+  for (const target of targets) {
+    const absPath = resolve(target);
+    if (!existsSync(absPath)) {
+      console.error(`NG: ファイルが見つかりません: ${absPath}`);
+      failed = true;
+      continue;
+    }
+    let html = readFileSync(absPath, 'utf-8');
+    if (fix) {
+      const fixed = fixSpaces(html);
+      if (fixed.count > 0) {
+        writeFileSync(absPath, fixed.html);
+        html = fixed.html;
+      }
+      console.log(`FIXED: 半角スペースを${fixed.count}箇所削除しました(${target})`);
+    }
+    if (report(target, checkSlideContent(html)) > 0) failed = true;
+  }
+  if (failed) process.exitCode = 1;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main();
+}

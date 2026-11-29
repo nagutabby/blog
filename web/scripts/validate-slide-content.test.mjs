@@ -1,0 +1,182 @@
+import { describe, expect, it } from 'vitest';
+import { checkSlideContent, fixSpaces } from './validate-slide-content.mjs';
+
+const footer = (n) => `<div class="slide-footer"><span class="footnote"></span><span class="page-number">${n} / 3</span></div>`;
+
+/** 表紙・本文1枚・参考文献の最小のデッキを作る。本文スライドの中身は引数で差し替える */
+function deck(bodyInner, { title = 'テスト', extraSlides = '' } = {}) {
+  return `<!DOCTYPE html><html><head><title>${title}</title></head><body><div class="deck">
+    <section class="slide slide--cover"><div class="slide-inner cols-1"><div class="cols-1 cols-1--centered">
+      <h1>${title}</h1></div></div></section>
+    <section class="slide"><div class="slide-inner cols-1"><h2>本文</h2>${bodyInner}${footer(2)}</div></section>
+    ${extraSlides}
+    <section class="slide"><div class="slide-inner cols-1"><h2>参考文献</h2>
+      <ol class="references"><li><div>出典の例</div></li></ol>${footer(3)}</div></section>
+  </div></body></html>`;
+}
+
+const rules = (findings, level) => findings.filter((f) => f.level === level).map((f) => f.rule);
+
+describe('checkSlideContent', () => {
+  it('規則どおりのデッキは指摘なし', () => {
+    const html = deck('<p class="lead">AWS Emulatorは2026年11月11日に公開された</p>');
+    expect(checkSlideContent(html)).toEqual([]);
+  });
+
+  describe('半角英数字と日本語の間の空白', () => {
+    it('英数字の後ろに日本語が続く空白を検出する', () => {
+      const findings = checkSlideContent(deck('<p>Docker で起動する</p>'));
+      expect(rules(findings, 'NG')).toEqual(['space']);
+      expect(findings[0].slide).toBe(2);
+    });
+
+    it('日本語の後ろに英数字が続く空白も検出する', () => {
+      expect(rules(checkSlideContent(deck('<p>接続先を AWS に向ける</p>')), 'NG')).toEqual(['space', 'space']);
+    });
+
+    it('数字と単位の間の空白を検出する', () => {
+      expect(rules(checkSlideContent(deck('<p>12,287 件が対象</p>')), 'NG')).toContain('space');
+    });
+
+    it('英単語どうしの空白と、中点・括弧の前後は検出しない', () => {
+      const html = deck('<p>AWS Emulator・LocalStack(比較)と HTTPS</p>');
+      expect(rules(checkSlideContent(html), 'NG')).toEqual(['space']); // 「と HTTPS」だけが違反
+    });
+
+    it('コード例(pre)の中は検査しない', () => {
+      const html = deck('<pre class="code-block"><code>const 値 = 1 // 日本語 comment</code></pre>');
+      expect(rules(checkSlideContent(html), 'NG')).toEqual([]);
+    });
+
+    it('data-keep-space を付けた要素は検査しない', () => {
+      const html = deck('<p data-keep-space>AWS Emulator 使ってみた</p>');
+      expect(rules(checkSlideContent(html), 'NG')).toEqual([]);
+    });
+
+    it('ページ番号と注記が連結しても誤検出しない', () => {
+      const html = deck('<p>本文</p>').replace('<span class="footnote"></span>', '<span class="footnote">出典はAWS</span>');
+      expect(rules(checkSlideContent(html), 'NG')).toEqual([]);
+    });
+  });
+
+  describe('日付', () => {
+    it.each(['2026-11-19', '2026/11/19', '2026.11.19'])('%s は「YYYY年MM月DD日」にさせる', (date) => {
+      expect(rules(checkSlideContent(deck(`<p>公開は${date}</p>`)), 'NG')).toEqual(['date']);
+    });
+
+    it('「YYYY年MM月DD日」とバージョン番号は許可する', () => {
+      expect(checkSlideContent(deck('<p>2026年11月19日時点でv1.0.515</p>'))).toEqual([]);
+    });
+
+    it('コード例の中の日付は許可する', () => {
+      const html = deck('<pre class="code-block"><code>observed_at: "2026-10-07T01:00:00Z"</code></pre>');
+      expect(rules(checkSlideContent(html), 'NG')).toEqual([]);
+    });
+  });
+
+  describe('文体', () => {
+    it('句点・敬体・絵文字を検出する', () => {
+      const findings = checkSlideContent(deck('<p>終わる。</p><p>対応します</p><p>完了🎉</p>'));
+      expect(rules(findings, 'NG').sort()).toEqual(['emoji', 'period', 'polite']);
+    });
+
+    it('テンプレートの文言の残りを検出する', () => {
+      expect(rules(checkSlideContent(deck('<p>見出しを入力</p>')), 'NG')).toEqual(['placeholder']);
+    });
+  });
+
+  describe('構成', () => {
+    it('最終ページが参考文献でないと NG', () => {
+      const html = deck('<p>本文</p>').replace('<ol class="references"><li><div>出典の例</div></li></ol>', '<p>まとめ</p>');
+      expect(rules(checkSlideContent(html), 'NG')).toContain('structure');
+    });
+
+    it('<title>と表紙のh1が違うと NG', () => {
+      const html = deck('<p>本文</p>').replace('<title>テスト</title>', '<title>別の題</title>');
+      expect(rules(checkSlideContent(html), 'NG')).toEqual(['structure']);
+    });
+
+    it('高橋メソッド風が3枚以上あると NG', () => {
+      const impact = '<section class="slide slide--impact"><div class="slide-inner cols-1"><h1>一言</h1></div></section>';
+      const html = deck('<p>本文</p>', { extraSlides: impact.repeat(3) });
+      expect(rules(checkSlideContent(html), 'NG')).toEqual(['structure']);
+    });
+
+    it('h2の無い通常スライドを検出する', () => {
+      const html = deck('<p>本文</p>', { extraSlides: '<section class="slide"><div class="slide-inner"><p>見出し無し</p></div></section>' });
+      expect(rules(checkSlideContent(html), 'NG')).toEqual(['structure']);
+    });
+  });
+
+  describe('具体性・密度の目安(WARN)', () => {
+    it('本文が長いスライドを警告する', () => {
+      expect(rules(checkSlideContent(deck(`<p>${'あ'.repeat(300)}</p>`)), 'WARN')).toEqual(['density']);
+    });
+
+    it('本文中のファイルパスと識別子の多用を警告する', () => {
+      const findings = checkSlideContent(deck('<p>lambda/ingest.ts の waitUntilTableExists と createMonitorTable と readDesired</p>'));
+      expect(rules(findings, 'WARN').sort()).toEqual(['specificity', 'specificity']);
+    });
+
+    it('注記(footnote)のファイルパスは警告しない', () => {
+      const html = deck('<p>本文</p>').replace('<span class="footnote"></span>', '<span class="footnote">test/integration/a.test.ts</span>');
+      expect(checkSlideContent(html)).toEqual([]);
+    });
+
+    it('長いコード例と、コードのスライドが多いデッキを警告する', () => {
+      const code = `<pre class="code-block"><code>${Array.from({ length: 12 }, (_, i) => `line${i}`).join('\n')}</code></pre>`;
+      const findings = checkSlideContent(deck(code));
+      expect(rules(findings, 'WARN')).toEqual(['specificity', 'specificity']);
+    });
+
+    it('同じ形式が3枚以上続くと警告する', () => {
+      const table = '<section class="slide"><div class="slide-inner"><h2>表</h2><table class="simple-table"><tbody><tr><td>a</td></tr></tbody></table></div></section>';
+      const findings = checkSlideContent(deck('<p>本文</p>', { extraSlides: table.repeat(3) }));
+      expect(rules(findings, 'WARN')).toEqual(['rhythm']);
+    });
+
+    it('数値だけのHTTPステータスは名称の併記を促す', () => {
+      expect(rules(checkSlideContent(deck('<p>残りは501を返す</p>')), 'WARN')).toEqual(['status-code']);
+      expect(rules(checkSlideContent(deck('<p>残りはHTTP 501を返す</p>')), 'WARN')).toEqual(['status-code']);
+      expect(checkSlideContent(deck('<p>残りはHTTP 501(Not Implemented)を返す</p>'))).toEqual([]);
+    });
+  });
+});
+
+describe('fixSpaces', () => {
+  it('英数字と日本語の間の半角スペースを両方向で削除し、件数を返す', () => {
+    const { html, count } = fixSpaces('<p>AWS が 2026年に公開。12,287 件と IAM ポリシー</p>');
+    expect(html).toBe('<p>AWSが2026年に公開。12,287件とIAMポリシー</p>');
+    expect(count).toBe(5);
+  });
+
+  it('英単語どうしの空白・タグ・属性・コード・コメント・script・styleは変えない', () => {
+    const source = [
+      '<!-- メモ: AWS が -->',
+      '<style>.a::after { content: "A あ"; }</style>',
+      '<p class="x y" title="AWS が">AWS Emulator と LocalStack</p>',
+      '<pre class="code-block"><code>const 値 = 1 // 日本語 comment</code></pre>',
+      '<script>const s = "A あ";</script>',
+    ].join('\n');
+    const { html, count } = fixSpaces(source);
+    expect(html).toBe(source.replace('AWS Emulator と LocalStack', 'AWS EmulatorとLocalStack'));
+    expect(count).toBe(2);
+  });
+
+  it('data-keep-space を付けた要素の中は変えない(入れ子の別要素の後は修正する)', () => {
+    const { html, count } = fixSpaces('<h1 data-keep-space>AWS Emulator 使ってみた</h1><p>Docker で起動</p>');
+    expect(html).toBe('<h1 data-keep-space>AWS Emulator 使ってみた</h1><p>Dockerで起動</p>');
+    expect(count).toBe(1);
+  });
+
+  it('修正後は space の指摘が無くなり、再実行しても変わらない', () => {
+    const fixed = fixSpaces(deck('<p>Docker で 12,287 件を起動</p>')).html;
+    expect(rules(checkSlideContent(fixed), 'NG')).toEqual([]);
+    expect(fixSpaces(fixed)).toEqual({ html: fixed, count: 0 });
+  });
+
+  it('<title>のテキストも修正する', () => {
+    const { html } = fixSpaces('<html><head><title>AWS Emulator 使ってみた</title></head><body></body></html>');
+    expect(html).toContain('<title>AWS Emulator使ってみた</title>');
+  });
+});

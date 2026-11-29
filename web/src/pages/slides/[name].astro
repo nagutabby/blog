@@ -7,8 +7,8 @@ export function getStaticPaths() {
   return getSlides().map((slide) => ({ params: { name: slide.id } }));
 }
 const slide = getSlide(Astro.params.name!);
-const title = slide.id;
-const description = `スライド「${slide.id}」を閲覧できます`;
+const title = slide.title;
+const description = `スライド「${slide.title}」を閲覧できます`;
 const image = '/images/Microsoft-Fluentui-Emoji-3d-Package-3d.1024.png';
 ---
 

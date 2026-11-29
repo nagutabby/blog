@@ -1,6 +1,6 @@
 ---
 name: new-slide
-description: このブログのプレゼンスライドを新規作成するときに使う。HTML本文を下書きし、レイアウト検証とPDF化を行う。
+description: このブログのプレゼンスライドを新規作成するときに使う。章立てを確認したうえでHTML本文を下書きし、表記・構成の検証、レイアウト検証、PDF化を行う。
 ---
 
 # プレゼンスライドの新規作成
@@ -10,6 +10,7 @@ description: このブログのプレゼンスライドを新規作成すると�
 ## 必要な資料
 
 - 作文時は [writing.md](references/writing.md) と [layout.md](references/layout.md) を読む。
+- 章立てと情報の粒度を決めるときは [structure.md](references/structure.md) を読む。
 - 図表を組むとき、画像・スクリーンショットを扱うときは [diagrams.md](references/diagrams.md) を読む。
 - 日本語フォントを同梱するときは [fonts.md](references/fonts.md) を読む。
 - `web/static/content/templates/slide.html` は現行のデザイン仕様。HTMLのコピー元として読み、CSS・レイアウト・budoux-ja読み込みを維持する。
@@ -24,11 +25,12 @@ description: このブログのプレゼンスライドを新規作成すると�
 ## 手順
 
 1. テーマと発表タイトル案、想定聴衆、伝えたい要点、具体的な数値・コード例・比較対象、参考文献を確認する。すでに分かっていることは聞き直さない。事実関係が曖昧なら推測で埋めない。
-2. `web/static/content/slides/` のファイル名を調べ、発表タイトルと重複しないidを提案してユーザーに確認する。
+2. `web/static/content/slides/` のファイル名を調べ、発表タイトルと重複しないidと、章立て(各スライドの見出しと種別の一覧。[structure.md](references/structure.md) の型を基にする)を提案してユーザーに確認する。章立ての了解を得る前に本文を書かない。
 3. テンプレートと必要な参照資料を読み、構成と本文を下書きする。表紙、1・2カラム、比較、コード、表、フロー図、高橋メソッド風、参考文献などから内容に合う形式を選ぶ。テンプレートのコンポーネントを使い、`<title>` と表紙の `<h1>` を確定したタイトルにする。ページ番号の既存スクリプトには手を加えない。
 4. 完成したHTML全体を `<id>.html` として新規保存する。
-5. `node web/scripts/validate-slide-layout.mjs "web/static/content/slides/<id>.html"` を実行する。1920×1080pxからのはみ出しと見出し・本文間隔の不統一があれば、文章量・画像サイズ・配置を直して再実行する。Chrome/Chromiumが無く実行できなければ、その理由を完了報告に記す。
-6. レイアウトが `OK` なら `node web/scripts/export-slide-pdf.mjs "web/static/content/slides/<id>.html"` を実行する。ローカルにGhostscriptがあれば、スクリプトがPDFの `/MediaBox` を `[0 0 1920 1080]` に補正する。Chrome/Chromiumが無くPDF化できなければ、手元での実行コマンドを伝える。
-7. HTMLとPDFのパス、レイアウト検証とPDF化の結果を報告する。本文はCodexの下書きなので、数値・固有名詞・参考文献の確認をユーザーに依頼する。ユーザーが自分で完成させたスライドについてAI slopのように見えるか点検を依頼した場合は [check-ai-slop](../check-ai-slop/SKILL.md) を使う。
+5. `node web/scripts/validate-slide-content.mjs "web/static/content/slides/<id>.html"` を実行する。`NG`(表記ルール違反、構成の不備)は直して再実行する。半角スペースの `NG` だけは `--fix` を付けて実行すると自動で直る。`WARN`(本文の長さ、具体的すぎる記述、同じ形式の連続など)は内容を見直し、意図して残すものは完了報告に理由を書く。
+6. `node web/scripts/validate-slide-layout.mjs "web/static/content/slides/<id>.html"` を実行する。1920×1080pxからのはみ出しと見出し・本文間隔の不統一があれば、文章量・画像サイズ・配置を直して再実行する。Chrome/Chromiumが無く実行できなければ、その理由を完了報告に記す。
+7. レイアウトが `OK` なら `node web/scripts/export-slide-pdf.mjs "web/static/content/slides/<id>.html"` を実行する。ローカルにGhostscriptがあれば、スクリプトがPDFの `/MediaBox` を `[0 0 1920 1080]` に補正する。Chrome/Chromiumが無くPDF化できなければ、手元での実行コマンドを伝える。
+8. HTMLとPDFのパス、内容検証・レイアウト検証・PDF化の結果を報告する。本文はCodexの下書きなので、数値・固有名詞・参考文献の確認をユーザーに依頼する。ユーザーが自分で完成させたスライドについてAI slopのように見えるか点検を依頼した場合は [check-ai-slop](../check-ai-slop/SKILL.md) を使う。
 
-スライドHTMLの構造を検証する専用スクリプトはない。`validate-content.sh` は記事・書評のfrontmatter専用であり、スライドには使わない。
+スライドの文章・構成の検証は `validate-slide-content.mjs`、1920×1080pxへの収まりは `validate-slide-layout.mjs` が担う。`validate-content.sh` は記事・書評のfrontmatter専用であり、スライドには使わない。

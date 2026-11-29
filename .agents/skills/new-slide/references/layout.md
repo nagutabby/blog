@@ -16,6 +16,15 @@
 
 実写真やスクリーンショットを使う場合、画像が無ければユーザーに提供を依頼する。実在しない画像パスを埋めない。画像内に第三者の実名があれば公開前に加工を確認する。抽象的な図や実画面の代替表現は [diagrams.md](diagrams.md) を参照する。テンプレートのdata URLによるサンプルSVGは、実画像が無ければプレースホルダーとして残せる。
 
+## 内容検証
+
+`node web/scripts/validate-slide-content.mjs "web/static/content/slides/<id>.html"` は、本文の表記ルールと、デッキ全体の構成・具体性の目安を静的に検査する(ブラウザは使わない)。レイアウト検証の前に実行する。
+
+- `NG`: 半角英数字と日本語の間の半角スペース(`space`)、日付の形式(`date`)、句点(`period`)、敬体(`polite`)、絵文字(`emoji`)、テンプレートの文言の残り(`placeholder`)、表紙・参考文献・`<title>`・高橋メソッド風の枚数などの構成(`structure`)。1件でもあれば終了コード1になるので、直して再実行する
+- `WARN`: 本文の長さ・項目数(`density`)、ファイルパスや識別子の多用・長いコード(`specificity`)、同じ形式の連続(`rhythm`)、数値だけのHTTPステータス(`status-code`)。終了コードには影響しない。意図して残すものは完了報告に理由を書く
+- `--fix` を付けると、`space`(半角英数字と日本語の間の半角スペース)だけを自動で削除してから検証する。`node web/scripts/validate-slide-content.mjs --fix "web/static/content/slides/<id>.html"`。日付・句点・構成は意味を変えるため自動修正せず、手で直す
+- コード例(`<pre>`)の中は検査しない。ユーザー指定の表記に半角スペースが含まれる要素だけ `data-keep-space` で空白の検査から外せる([writing.md](writing.md) の「表記」を参照)
+
 ## レイアウト検証
 
 `node web/scripts/validate-slide-layout.mjs "web/static/content/slides/<id>.html"` は `puppeteer-core` でローカルのChrome/Chromiumを使い、各 `.slide` が1920×1080pxに収まるかを実測する。budoux-jaとWebフォント適用後の改行も反映される。文章量、フォントサイズ、画像サイズを変更したら再実行する。

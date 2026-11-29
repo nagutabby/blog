@@ -29,7 +29,7 @@
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/svelte": "^5.4.2",
     "@types/lodash.memoize": "^4.1.9",
-    "astro": "^7.3.5",
+    "astro": "^7.4.7",
     "beasties": "^0.5.4",
     "daisyui": "^5.7.47",
     "esbuild": "^0.28.2",

@@ -80,14 +80,14 @@ get_field() {
 # present_only_fields: キー自体は必須だが、値が空でもよいフィールド(jp_e_codeは書誌コード未取得時に空を許容)
 case "$TYPE" in
   articles)
-    required_fields="id title image is_draft"
+    required_fields="id title emoji is_draft"
     present_only_fields=""
-    allowed_fields="id title image is_draft"
+    allowed_fields="id title emoji is_draft"
     ;;
   reviews)
-    required_fields="id title description image rating is_draft"
+    required_fields="id title description emoji rating is_draft"
     present_only_fields="jp_e_code"
-    allowed_fields="id title description jp_e_code image rating is_draft"
+    allowed_fields="id title description jp_e_code emoji rating is_draft"
     ;;
   *)
     required_fields=""
@@ -153,19 +153,21 @@ if [ -n "$TYPE" ]; then
   fi
 fi
 
-# 7. imageが指す画像ファイルの実在確認
-# Card.svelte/Header.svelteは image の拡張子を.webpに置き換えたパスのみを<img src>に使う
-# (web/src/lib/utils.ts の getWebpPath)。元画像(jpg/png)だけでなく.webpも無いと表示が壊れる。
-IMAGE=$(get_field image)
-if [ -n "$IMAGE" ] && [ -n "$TYPE" ]; then
-  IMG_PATH="$REPO_ROOT/web/static/content/$TYPE/$IMAGE"
-  WEBP_PATH="${IMG_PATH%.*}.webp"
-  if [ ! -f "$IMG_PATH" ]; then
-    fail "image が指す画像ファイルが存在しません: $IMG_PATH"
-  fi
-  if [ ! -f "$WEBP_PATH" ]; then
-    fail "image の.webp版が存在しません(実際の配信に必要): $WEBP_PATH"
-  fi
+# 7. emoji(絵文字1つ、Fluent Emoji Flatで表示できること)
+EMOJI=$(get_field emoji)
+if [ -n "$EMOJI" ] && [ -n "$TYPE" ]; then
+  emoji_result=$(cd "$REPO_ROOT/web" && node --input-type=module -e "
+    import { hasFluentEmoji } from './scripts/emoji-svg.mjs';
+    const e = process.argv[1];
+    const n = [...new Intl.Segmenter('ja', { granularity: 'grapheme' }).segment(e)].length;
+    console.log(n !== 1 ? 'COUNT' : hasFluentEmoji(e) ? 'OK' : 'UNSUPPORTED');
+  " "$EMOJI" 2>&1)
+  case "$emoji_result" in
+    OK) ;;
+    COUNT) fail "emoji には絵文字を1つだけ指定してください(実際: '$EMOJI')" ;;
+    UNSUPPORTED) fail "emoji '$EMOJI' はFluent Emoji Flatで表示できません。別の絵文字を選んでください" ;;
+    *) fail "emoji の検証を実行できませんでした: $emoji_result" ;;
+  esac
 fi
 
 if [ "$errors" -gt 0 ]; then

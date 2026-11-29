@@ -70,6 +70,6 @@
     "@hono/zod-validator": "^0.9.1",
     "canonicalize": "^5.1.0",
     "hono": "^4.13.12",
-    "zod": "^4.6.5"
+    "zod": "^4.6.6"
   }
 }

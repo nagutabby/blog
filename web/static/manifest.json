@@ -9,7 +9,7 @@
   "display": "standalone",
   "icons": [
     {
-      "src": "/images/Microsoft-Fluentui-Emoji-3d-Cat-3d.192.png",
+      "src": "/images/site-icon.192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
@@ -20,7 +20,7 @@
       "purpose": "maskable"
     },
     {
-      "src": "/images/Microsoft-Fluentui-Emoji-3d-Cat-3d.512.png",
+      "src": "/images/site-icon.512.png",
       "sizes": "512x512",
       "type": "image/png"
     },

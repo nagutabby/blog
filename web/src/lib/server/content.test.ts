@@ -36,7 +36,7 @@ fs.mkdirSync(path.join(contentDir, 'reviews'), { recursive: true });
 
 writeArticle(
   '2025-06-15.md',
-  { id: 'my-article', title: 'タイトル', image: 'images/foo.png', is_draft: false },
+  { id: 'my-article', title: 'タイトル', emoji: '📝', is_draft: false },
   '# 見出し'
 );
 writeReview(
@@ -46,7 +46,7 @@ writeReview(
     title: '本のタイトル',
     description: 'あらすじ',
     jp_e_code: '"1234567890123"',
-    image: 'images/foo.jpg',
+    emoji: '📚',
     rating: 5,
     is_draft: false
   },
@@ -54,12 +54,12 @@ writeReview(
 );
 writeArticle(
   '2025-06-16.md',
-  { id: 'draft-article', title: '下書き', image: 'images/bar.png', is_draft: true },
+  { id: 'draft-article', title: '下書き', emoji: '🚧', is_draft: true },
   '# 下書き本文'
 );
 writeArticle(
   '2025-06-17.md',
-  { id: 'missing-is-draft', title: 'is_draft未指定', image: 'images/baz.png' },
+  { id: 'missing-is-draft', title: 'is_draft未指定', emoji: '❓' },
   '# 本文'
 );
 
@@ -78,7 +78,7 @@ describe('getAllRawData', () => {
         id: 'my-article',
         body: '# 見出し',
         title: 'タイトル',
-        image: '/content/articles/images/foo.png',
+        emoji: '📝',
         publishedAt: new Date('2025-06-15')
       }
     ]);
@@ -100,7 +100,7 @@ describe('getAllRawData', () => {
         title: '本のタイトル',
         description: 'あらすじ',
         jp_e_code: '1234567890123',
-        image: '/content/reviews/images/foo.jpg',
+        emoji: '📚',
         rating: 5,
         publishedAt: new Date('2025-03-01')
       }

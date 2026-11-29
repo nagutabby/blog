@@ -24,6 +24,11 @@ export default defineConfig({
   integrations: [svelte()],
   vite: {
     plugins: [tailwindcss()],
+    // 開発サーバーで、ページを開いてから依存関係が見つかって再最適化されると、古いキャッシュの 504
+    // (Outdated Optimize Dep)でshikiやタイムラインが読み込めなくなる。起動時にまとめて最適化しておく。
+    optimizeDeps: {
+      include: ['shiki', '@idotj/mastodon-embed-timeline']
+    },
     resolve: {
       alias: {
         '$lib': path.resolve(root, 'src/lib')

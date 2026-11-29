@@ -25,15 +25,6 @@ export class ContentError extends Error {
   }
 }
 
-// A frontmatter image path like "images/foo.png" is rewritten to the URL web's static
-// file server exposes it at.
-const transformImagePath = (imagePath: string | undefined, contentType: ContentType): string => {
-  if (imagePath?.startsWith('images/')) {
-    return `/content/${contentType}/images/${path.basename(imagePath)}`;
-  }
-  return imagePath ?? '';
-};
-
 // Articles and reviews are named by their publish date (YYYY-MM-DD.md),
 // with an optional "-N" suffix to disambiguate multiple
 // posts published on the same date.
@@ -91,7 +82,7 @@ const toArticle = (entry: MarkdownEntry): Article => ({
   id: entry.id,
   body: entry.parsed.content,
   title: entry.parsed.data.title ?? '',
-  image: transformImagePath(entry.parsed.data.image, 'articles'),
+  emoji: entry.parsed.data.emoji ?? '',
   publishedAt: entry.publishedAt
 });
 
@@ -101,7 +92,7 @@ const toReview = (entry: MarkdownEntry): Review => ({
   title: entry.parsed.data.title ?? '',
   description: entry.parsed.data.description ?? '',
   jp_e_code: entry.parsed.data.jp_e_code ?? '',
-  image: transformImagePath(entry.parsed.data.image, 'reviews'),
+  emoji: entry.parsed.data.emoji ?? '',
   rating: entry.parsed.data.rating ?? 0,
   publishedAt: entry.publishedAt
 });

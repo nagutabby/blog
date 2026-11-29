@@ -72,6 +72,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>スライドタイトルを入力</title>
+<!-- 発表日と絵文字は必須(スライド一覧のカード・詳細ヘッダー・OGP画像に使われる)。空のまま・プレースホルダーのままだと
+     `node web/scripts/validate-slide-metadata.mjs <このHTML>` がNGにする。
+     date : 発表日(YYYY-MM-DD)。実在する日付にする。
+     emoji: 内容に合う絵文字を1つ。Fluent Emoji Flatで表示できるものだけ使える(検証スクリプトが確認する)。 -->
+<meta name="date" content="YYYY-MM-DD">
+<meta name="emoji" content="">
 <script src="vendor/budoux-ja.min.js"></script>
 <style>
   /* Noto Sans JPの自前同梱(推奨)。CDN不使用、オフラインのPDF化環境でも動作させるため。

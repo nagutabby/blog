@@ -20,6 +20,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
+import { checkSlideMetadata } from './validate-slide-metadata.mjs';
 
 // ひらがな・カタカナ(中点「・」U+30FBを除く)・漢字・々・〆。半角英数字との間の空白を検出する対象
 const JA = '\\u3040-\\u309f\\u30a0-\\u30fa\\u30fc-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff\\u3005\\u3006';
@@ -192,6 +193,8 @@ export function checkSlideContent(html) {
   if (coverTitle && docTitle !== coverTitle) {
     add('NG', null, 'structure', `<title>と表紙のh1が一致しません: "${docTitle}" / "${coverTitle}"`);
   }
+  // 発表日・絵文字のメタデータ(詳細は validate-slide-metadata.mjs)
+  for (const problem of checkSlideMetadata(html)) add('NG', null, 'metadata', problem);
   const impactCount = slides.filter((slide) => slide.classList.contains('slide--impact')).length;
   if (impactCount > MAX_IMPACT_SLIDES) {
     add('NG', null, 'structure', `高橋メソッド風(.slide--impact)は${MAX_IMPACT_SLIDES}枚まで(現在${impactCount}枚)`);

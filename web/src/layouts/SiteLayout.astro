@@ -1,20 +1,21 @@
 ---
 import { ClientRouter } from 'astro:transitions';
+import Navigation from '$lib/components/Navigation.svelte';
 import Footer from '$lib/components/Footer.svelte';
-import { generateDescriptionFromText, getWebpPath } from '$lib/utils';
+import { generateDescriptionFromText } from '$lib/utils';
 import '../lib/assets/stylesheets/app.css';
 
 type Props = {
   title?: string;
   description?: string;
-  image?: string;
+  image?: string | undefined;
   type?: 'website' | 'article';
 };
 
 const {
   title = 'nagutabbyの考え事',
   description = '学んだことをまとめるブログ',
-  image = '/images/Microsoft-Fluentui-Emoji-3d-Cat-3d.1024.png',
+  image = '/og/site.png',
   type = 'website'
 } = Astro.props;
 const siteTitle = 'nagutabbyの考え事';
@@ -31,10 +32,10 @@ const imageUrl = /^https?:\/\//.test(image) ? image : new URL(image, Astro.site)
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
     <link rel="alternate" type="application/rss+xml" title={siteTitle} href="/atom.xml" />
-    <link rel="icon" href="/images/Microsoft-Fluentui-Emoji-3d-Cat-3d.32.png" />
+    <link rel="icon" type="image/svg+xml" href="/images/site-icon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/images/site-icon.32.png" />
     <link rel="manifest" href="/manifest.json" />
-    <link rel="apple-touch-icon" href="/images/Microsoft-Fluentui-Emoji-3d-Cat-3d.180.png" />
-    <link rel="preload" as="image" href={getWebpPath(image)} fetchpriority="high" />
+    <link rel="apple-touch-icon" href="/images/site-icon.180.png" />
     <link rel="canonical" href={canonical} />
     <meta name="description" content={summary} />
     <meta name="theme-color" content="black" />
@@ -48,7 +49,7 @@ const imageUrl = /^https?:\/\//.test(image) ? image : new URL(image, Astro.site)
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={summary} />
     <meta property="og:image" content={imageUrl} />
-    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:image" content={imageUrl} />
     <title>{pageTitle}</title>
@@ -56,8 +57,18 @@ const imageUrl = /^https?:\/\//.test(image) ? image : new URL(image, Astro.site)
     <slot name="head" />
   </head>
   <body class="bg-base-300">
-    <slot />
-    <Footer />
+    <div class="drawer lg:drawer-open">
+      <input id="site-drawer" type="checkbox" class="drawer-toggle" />
+      <div class="drawer-content flex flex-col min-w-0">
+        <slot />
+        <Footer />
+        <!-- 狭い画面(lg未満)では、サイドバーの代わりに画面下へsticky表示する -->
+        <Navigation currentPath={pathname} variant="bar" client:load />
+      </div>
+      <div class="drawer-side z-20 lg:overflow-visible">
+        <Navigation currentPath={pathname} client:load />
+      </div>
+    </div>
     <script>
       if (import.meta.env.PROD && 'serviceWorker' in navigator) {
         window.addEventListener('load', () => {

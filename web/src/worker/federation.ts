@@ -220,7 +220,7 @@ function actor(request: Request, env: WorkerEnv): Response {
     icon: {
       type: 'Image',
       mediaType: 'image/png',
-      url: `${siteBaseURL(env)}/images/Microsoft-Fluentui-Emoji-3d-Cat-3d.500.png`
+      url: `${siteBaseURL(env)}/images/site-icon.512.png`
     }
   });
 }

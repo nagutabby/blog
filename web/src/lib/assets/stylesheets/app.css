@@ -9,21 +9,50 @@
   --size-field: 0.3rem;
 }
 
+/*
+  記事・レビュー本文のリンク。下線を使わず、色だけで本文と見分けられるようにする。
+  WCAG 1.4.1 に従い、リンクの色は次の両方を満たす(dracula テーマの値。link-contrast.test.ts で検証)。
+    - 周囲の本文の色(--color-base-content)との比が 3:1 以上
+    - 背景(--color-base-300)との比が 4.5:1 以上
+  本文を不透明の base-content にしているのは、リンクの色との差を確保するため
+  (daisyUI 既定の 80% 透過だと、本文が暗くなって、条件を両方満たす色が存在しない)。
+*/
+:root {
+  --article-link: oklch(64.5% 0.15 301.883);
+}
+
+.prose {
+  --tw-prose-body: var(--color-base-content);
+  --tw-prose-links: var(--article-link);
+}
+
+.prose a {
+  text-decoration: none;
+}
+
+/* 目次などの daisyUI のリンクも、下線は付けない */
+.link {
+  text-decoration-line: none;
+}
+
 .mt-post {
   margin: 0;
 }
 
-ul {
-  li {
-    .active {
-      background: linear-gradient(transparent 65%, oklch(var(--s) / 0.5) 65%);
-    }
-  }
+/*
+  目次で、いま読んでいる節の項目の強調(enhance-article.ts / toc-highlight.ts が .active を付ける)。
+  daisyUI v5 の色は --color-secondary。以前の oklch(var(--s) / 0.5) は v4 の書き方で、v5 では無効になり、
+  強調が表示されなかった。
+*/
+.article-toc a.active {
+  background: linear-gradient(transparent 65%, color-mix(in oklab, var(--color-secondary) 50%, transparent) 65%);
+  font-weight: 700;
 }
 
+/* 目次: 項目が多いときは、この高さまでで、枠の中をスクロールする(少ないときは、項目の分だけ) */
 .toc {
   overflow-y: auto;
-  height: 30vh;
+  max-height: 45vh;
 }
 
 body {
@@ -93,6 +122,22 @@ pre {
 
 ::view-transition-group(main-nav) {
   z-index: 100;
+}
+
+/*
+  画面下のバー(Navigation.svelteのvariant="bar")は、遷移中もページ全体のフェードに巻き込まず、常に最前面で不透明に保つ。
+  ページ全体のクロスフェードに含まれると、バーが半透明になって下の内容が一瞬透けて見える。
+*/
+::view-transition-group(main-nav-bar) {
+  z-index: 100;
+}
+
+::view-transition-old(main-nav-bar) {
+  display: none;
+}
+
+::view-transition-new(main-nav-bar) {
+  animation: none;
 }
 
 ::view-transition-group(article-title) {

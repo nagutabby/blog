@@ -4,11 +4,11 @@ import { createAtomFeed, createSitemap } from './feeds';
 import type { Article, Review } from '$lib/types/blog';
 
 const articles: Article[] = [
-  { id: 'first-post', title: 'First post', body: 'Article body', image: '', publishedAt: new Date('2025-04-01') },
-  { id: 'second-post', title: 'Second post', body: 'Another body', image: '', publishedAt: new Date('2025-04-02') }
+  { id: 'first-post', title: 'First post', body: 'Article body', emoji: '', publishedAt: new Date('2025-04-01') },
+  { id: 'second-post', title: 'Second post', body: 'Another body', emoji: '', publishedAt: new Date('2025-04-02') }
 ];
 const reviews: Review[] = [
-  { id: 'book-review', title: 'Book review', body: 'Review body', image: '', description: '', jp_e_code: '', rating: 5, publishedAt: new Date('2025-03-01') }
+  { id: 'book-review', title: 'Book review', body: 'Review body', emoji: '', description: '', jp_e_code: '', rating: 5, publishedAt: new Date('2025-03-01') }
 ];
 
 describe('静的フィード', () => {

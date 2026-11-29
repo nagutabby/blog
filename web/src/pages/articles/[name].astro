@@ -2,8 +2,9 @@
 import 'katex/dist/katex.min.css';
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import SiteHeader from '../../components/SiteHeader.astro';
+import DetailTitle from '../../components/DetailTitle.astro';
+import { detailLayout } from '$lib/detail-layout';
 import Date from '$lib/components/Date.svelte';
-import ShareButton from '$lib/components/ShareButton.svelte';
 import { getAllRawData, getHTMLData } from '$lib/server/content';
 import type { Article } from '$lib/types/blog';
 
@@ -13,23 +14,22 @@ export async function getStaticPaths() {
 }
 
 const article = await getHTMLData(Astro.params.name!, 'articles') as Article;
-const image = article.image;
 ---
 
-<SiteLayout title={article.title} description={article.body} {image} type="article">
-  <SiteHeader id={article.id} title={article.title} {image} />
-  <main class="container px-3 md:px-10 py-10 mx-auto">
-    <div class="flex lg:flex-row items-start justify-between flex-col-reverse">
-      <div class="flex flex-wrap gap-5 justify-center w-full lg:w-[63%]" id="content">
+<SiteLayout title={article.title} description={article.body} image={`/og/articles/${article.id}.png`} type="article">
+  <SiteHeader id={article.id} emoji={article.emoji} />
+  <main class={detailLayout.main}>
+    <DetailTitle id={article.id} title={article.title} />
+    <!-- 本文と目次を1つのグループにし、下の余白を共通にする(detail-layout.ts) -->
+    <div class={detailLayout.group}>
+      <div class={detailLayout.body} id="content">
         <article class="prose max-w-full">
           <div class="my-3"><Date publishedAt={article.publishedAt} /></div>
           <Fragment set:html={article.body} />
         </article>
       </div>
-      <aside class="w-full lg:w-[33%] prose lg:top-0 lg:sticky py-5">
+      <aside class={detailLayout.toc}>
         <nav class="toc" aria-label="目次"></nav>
-        <hr />
-        <ShareButton client:load />
       </aside>
     </div>
   </main>

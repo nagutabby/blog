@@ -1,0 +1,10 @@
+---
+// 詳細ページのタイトル。ヘッダー画像の上ではなく、本文の先頭(ヘッダーの下)に置く。
+type Props = { id: string; title: string };
+const { id, title } = Astro.props;
+---
+
+<h1
+  class="w-fit text-2xl sm:text-3xl font-semibold text-base-content mb-8"
+  style={`view-transition-name: article-title-${id};`}
+>{title}</h1>

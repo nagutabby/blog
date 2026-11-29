@@ -2,6 +2,7 @@
   import * as MastodonTimeline from "@idotj/mastodon-embed-timeline";
   import "@idotj/mastodon-embed-timeline/dist/mastodon-timeline.min.css";
   import { onMount, onDestroy } from "svelte";
+  import { floating } from "$lib/floating";
 
   const INSTANCE_URL = "https://mastodon.social";
   // アバターは最大でも.mt-post-avatar-image-big(2.25rem=36px)でしか
@@ -88,7 +89,7 @@
   });
 </script>
 
-<div id="mt-container" class="mt-container w-full !bg-base-100 rounded-md">
+<div id="mt-container" class="mt-container w-full min-h-96 !bg-base-100 rounded-md {floating}">
   <div class="mt-body !p-0 m-0" role="feed">
     <div class="flex justify-center">
       <span class="loading loading-spinner loading-lg mt-5"></span>

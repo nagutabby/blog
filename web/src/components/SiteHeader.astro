@@ -1,39 +1,34 @@
 ---
-import Navigation from '$lib/components/Navigation.svelte';
-import { getWebpPath } from '$lib/utils';
+import Icon from '$lib/components/Icon.svelte';
+import SearchBox from '$lib/components/SearchBox.svelte';
 
-type Props = { id?: string; image: string; title: string };
-const { id, image, title } = Astro.props;
-const headerImage = getWebpPath(image);
+// titleを渡さない詳細ページでは、タイトルは本文側(DetailTitle)に表示する
+type Props = { id?: string; emoji?: string | undefined; title?: string };
+const { id, emoji, title } = Astro.props;
 ---
 
-<header class="card bg-base-100 image-full relative w-full h-[60vh] md:h-[55vh] lg:h-[50vh] rounded-none">
-  <figure class="w-full h-full">
-    <img
-      alt=""
-      src={headerImage}
-      class="w-full h-full"
-      fetchpriority="high"
-      style={id ? `view-transition-name: article-img-${id};` : undefined}
-    />
-  </figure>
-  <div class="card-body title w-full h-full absolute z-10 px-0 sm:px-10 md:px-15 lg:px-25 xl:px-30">
-    <div class="py-1 relative h-full flex flex-col">
-      <div class="w-full"><Navigation client:load /></div>
-      <div class="flex-1 flex flex-col justify-center text-center sm:text-left">
-        <div>
-          <h1
-            class="text-2xl sm:text-3xl font-semibold text-white inline-block"
-            style={id ? `view-transition-name: article-title-${id};` : undefined}
-          >{title}</h1>
-        </div>
-      </div>
-    </div>
-  </div>
+<!--
+  ヘッダーの高さは固定にし、絵文字は中央に置く。タイトルの有無で絵文字の位置が変わらないので、
+  サイドバーの先頭アイコン(Navigation.svelteのpt)を絵文字の上端に揃えられる。
+  lgの場合: 高さ24rem、絵文字9rem → 絵文字の上端は 12rem - 4.5rem = 7.5rem
+  検索欄は、絵文字・タイトルとは別のナビゲーショングループとして、ヘッダー(コンテナ)の右上に置く。
+  グループの外側(p-4)で、コンテナの上下左右に余白を確保する。
+-->
+<header class="bg-base-300 relative w-full h-72 sm:h-80 lg:h-96">
+  <nav aria-label="サイト内検索" class="absolute inset-x-0 top-0 z-20 flex justify-end p-4">
+    <div class="w-full max-w-sm"><SearchBox client:load /></div>
+  </nav>
+  <Icon
+    {emoji}
+    size="header"
+    eager
+    class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
+    style={id ? `view-transition-name: article-img-${id};` : undefined}
+  />
+  {title && (
+    <h1
+      class="absolute inset-x-0 top-1/2 mt-[calc(3.5rem+1rem)] sm:mt-[calc(4.5rem+1rem)] px-3 text-center text-2xl sm:text-3xl font-semibold text-base-content"
+      style={id ? `view-transition-name: article-title-${id};` : undefined}
+    >{title}</h1>
+  )}
 </header>
-
-<style>
-  header { padding: 0 !important; }
-  header::before { z-index: 1; }
-  header img { aspect-ratio: 1 / 1; object-fit: cover; }
-</style>

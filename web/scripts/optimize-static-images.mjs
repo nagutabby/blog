@@ -10,6 +10,8 @@ async function processDirectory(directory) {
   const entries = await fs.readdir(directory, { withFileTypes: true });
   for (const entry of entries) {
     const filePath = path.join(directory, entry.name);
+    // OGP画像(static/og)はSNSがPNGで取得するので、WebPは作らない
+    if (entry.isDirectory() && path.relative(outputDir, filePath) === 'og') continue;
     if (entry.isDirectory()) {
       await processDirectory(filePath);
       continue;

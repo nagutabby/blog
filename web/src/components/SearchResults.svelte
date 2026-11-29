@@ -1,18 +1,20 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import Card from '$lib/components/Card.svelte';
-  import Pagination from '$lib/components/Pagination.svelte';
-  import type { SearchableArticle } from '$lib/types/search';
+  import InfiniteList from '$lib/components/InfiniteList.svelte';
+  import { searchEntries } from '$lib/search';
+  import { loadSearchIndex } from '$lib/search-index';
+  import type { SearchEntry } from '$lib/types/search';
 
-  let { articles }: { articles: SearchableArticle[] } = $props();
-  const perPage = 10;
   let locationSearch = $state('');
+  let entries = $state<SearchEntry[] | undefined>();
+  let failed = $state(false);
 
   onMount(() => {
     const sync = () => { locationSearch = window.location.search; };
     sync();
     window.addEventListener('popstate', sync);
     document.addEventListener('astro:page-load', sync);
+    loadSearchIndex().then((loaded) => { entries = loaded; }, () => { failed = true; });
     return () => {
       window.removeEventListener('popstate', sync);
       document.removeEventListener('astro:page-load', sync);
@@ -20,19 +22,14 @@
   });
 
   const query = $derived(new URLSearchParams(locationSearch).get('q') ?? '');
-  const requestedPage = $derived(Number(new URLSearchParams(locationSearch).get('page')) || 1);
-  const filteredArticles = $derived(query
-    ? articles.filter((article) => article.rawBody.toLowerCase().includes(query.toLowerCase()))
-    : articles);
-  const totalPages = $derived(Math.max(Math.ceil(filteredArticles.length / perPage), 1));
-  const currentPage = $derived(Math.min(Math.max(requestedPage, 1), totalPages));
-  const paginatedArticles = $derived(filteredArticles.slice((currentPage - 1) * perPage, currentPage * perPage));
-  const hrefFor = (pageNumber: number) => `/search?q=${encodeURIComponent(query)}&page=${pageNumber}`;
-
+  // 検索語が無いときは、記事・レビュー・スライドのすべてを新しい順に並べる。下へスクロールすると、順に追加で表示される
+  const filtered = $derived(!entries ? [] : query.trim() ? searchEntries(entries, query) : entries);
   $effect(() => {
     if (typeof document === 'undefined') return;
-    const title = query ? `「${query}」を含む記事` : '記事を検索';
-    const description = query ? `「${query}」を含む記事の検索結果を表示しています` : '記事を検索できます';
+    const title = query ? `「${query}」の検索結果` : '検索';
+    const description = query
+      ? `「${query}」を含む記事・レビュー・スライドの検索結果を表示しています`
+      : '記事・レビュー・スライドを検索できます';
     document.title = `${title} - nagutabbyの考え事`;
     document.querySelector('meta[name="description"]')?.setAttribute('content', description);
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', `${title} - nagutabbyの考え事`);
@@ -41,11 +38,12 @@
   });
 </script>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full lg:w-[63%] h-fit">
-  {#each paginatedArticles as article}
-    <Card id={article.id} url={`articles/${article.id}`} image={article.image} title={article.title} />
-  {/each}
+<div class="w-full">
+  {#if failed}
+    <p class="text-gray-600">検索の準備に失敗しました。時間をおいて再度お試しください</p>
+  {:else if !entries}
+    <div class="flex justify-center"><span class="loading loading-spinner loading-lg"></span></div>
+  {:else}
+    <InfiniteList items={filtered} emptyMessage={`「${query}」に一致する記事・レビュー・スライドはありません`} />
+  {/if}
 </div>
-{#if filteredArticles.length > 0}
-  <Pagination {totalPages} {currentPage} {hrefFor} />
-{/if}

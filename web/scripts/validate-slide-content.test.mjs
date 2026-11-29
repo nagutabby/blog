@@ -4,8 +4,8 @@ import { checkSlideContent, fixSpaces } from './validate-slide-content.mjs';
 const footer = (n) => `<div class="slide-footer"><span class="footnote"></span><span class="page-number">${n} / 3</span></div>`;
 
 /** 表紙・本文1枚・参考文献の最小のデッキを作る。本文スライドの中身は引数で差し替える */
-function deck(bodyInner, { title = 'テスト', extraSlides = '' } = {}) {
-  return `<!DOCTYPE html><html><head><title>${title}</title></head><body><div class="deck">
+function deck(bodyInner, { title = 'テスト', extraSlides = '', meta = '<meta name="date" content="2026-11-19"><meta name="emoji" content="🧪">' } = {}) {
+  return `<!DOCTYPE html><html><head><title>${title}</title>${meta}</head><body><div class="deck">
     <section class="slide slide--cover"><div class="slide-inner cols-1"><div class="cols-1 cols-1--centered">
       <h1>${title}</h1></div></div></section>
     <section class="slide"><div class="slide-inner cols-1"><h2>本文</h2>${bodyInner}${footer(2)}</div></section>
@@ -178,5 +178,12 @@ describe('fixSpaces', () => {
   it('<title>のテキストも修正する', () => {
     const { html } = fixSpaces('<html><head><title>AWS Emulator 使ってみた</title></head><body></body></html>');
     expect(html).toContain('<title>AWS Emulator使ってみた</title>');
+  });
+});
+
+describe('メタデータの検証', () => {
+  it('発表日・絵文字が無いデッキはNGになる', () => {
+    const findings = checkSlideContent(deck('<p>本文</p>', { meta: '' })).filter((f) => f.rule === 'metadata');
+    expect(findings).toHaveLength(2);
   });
 });

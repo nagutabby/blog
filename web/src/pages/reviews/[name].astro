@@ -1,8 +1,9 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import SiteHeader from '../../components/SiteHeader.astro';
+import DetailTitle from '../../components/DetailTitle.astro';
+import { detailLayout } from '$lib/detail-layout';
 import Date from '$lib/components/Date.svelte';
-import ShareButton from '$lib/components/ShareButton.svelte';
 import StarRating from '$lib/components/StarRating.svelte';
 import BookInfo from '$lib/components/BookInfo.svelte';
 import { getAllRawData, getHTMLData } from '$lib/server/content';
@@ -14,14 +15,15 @@ export async function getStaticPaths() {
 }
 
 const review = await getHTMLData(Astro.params.name!, 'reviews') as Review;
-const image = review.image;
 ---
 
-<SiteLayout title={review.title} description={review.body} {image} type="article">
-  <SiteHeader id={review.id} title={review.title} {image} />
-  <main class="container px-3 md:px-10 py-10 mx-auto">
-    <div class="flex lg:flex-row items-start justify-between flex-col-reverse">
-      <div class="flex flex-wrap gap-5 justify-center w-full lg:w-[63%]" id="content">
+<SiteLayout title={review.title} description={review.body} image={`/og/reviews/${review.id}.png`} type="article">
+  <SiteHeader id={review.id} emoji={review.emoji} />
+  <main class={detailLayout.main}>
+    <DetailTitle id={review.id} title={review.title} />
+    <!-- 本文と目次を1つのグループにし、下の余白を共通にする(detail-layout.ts) -->
+    <div class={detailLayout.group}>
+      <div class={detailLayout.body} id="content">
         <article class="prose max-w-full">
           <div class="flex flex-col gap-y-4">
             <Date publishedAt={review.publishedAt} />
@@ -34,10 +36,8 @@ const image = review.image;
           </div>
         </article>
       </div>
-      <aside class="w-full lg:w-[33%] prose lg:top-0 lg:sticky py-5">
+      <aside class={detailLayout.toc}>
         <nav class="toc" aria-label="目次"></nav>
-        <hr />
-        <ShareButton client:load />
       </aside>
     </div>
   </main>

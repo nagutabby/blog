@@ -1,5 +1,7 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+import DetailTitle from '../../components/DetailTitle.astro';
 import HtmlSlideViewer from '$lib/components/HtmlSlideViewer.svelte';
 import { getSlide, getSlides } from '$lib/server/slides';
 
@@ -9,11 +11,12 @@ export function getStaticPaths() {
 const slide = getSlide(Astro.params.name!);
 const title = slide.title;
 const description = `スライド「${slide.title}」を閲覧できます`;
-const image = '/images/Microsoft-Fluentui-Emoji-3d-Package-3d.1024.png';
 ---
 
-<SiteLayout {title} {description} {image}>
+<SiteLayout {title} {description} image={`/og/slides/${slide.id}.png`}>
+  <SiteHeader id={slide.id} emoji={slide.emoji} />
   <main class="container px-3 lg:px-12 py-10 mx-auto">
+    <DetailTitle id={slide.id} {title} />
     <HtmlSlideViewer url={slide.url} client:load />
   </main>
 </SiteLayout>

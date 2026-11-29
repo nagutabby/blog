@@ -1,14 +1,14 @@
 export type ArticleFrontMatter = {
   id: string;
   title: string;
-  image: string;
+  emoji: string;
 };
 
 export type Article = {
   id: string;
   body: string;
   title: string;
-  image: string;
+  emoji: string;
   publishedAt: Date;
 };
 
@@ -17,7 +17,7 @@ export type ReviewFrontMatter = {
   title: string;
   description: string;
   jp_e_code: string;
-  image: string;
+  emoji: string;
   rating: number;
 };
 
@@ -27,7 +27,7 @@ export type Review = {
   title: string;
   description: string;
   jp_e_code: string;
-  image: string;
+  emoji: string;
   rating: number;
   publishedAt: Date;
 };

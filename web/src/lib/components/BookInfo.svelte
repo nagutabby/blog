@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { floating } from '$lib/floating';
+
   type Props = {
     title: string;
     description: string;
@@ -8,7 +10,7 @@
   const { title, description, jpECode }: Props = $props();
 </script>
 
-<div class="card sm:w-[90%] xl:w-[70%] sm:mx-auto bg-base-100 card-md shadow-sm">
+<div class="card sm:w-[90%] xl:w-[70%] sm:mx-auto bg-base-100 card-md {floating}">
   <div class="card-body">
     <div class="card-title">{title}</div>
     <p>{description}</p>

@@ -1,32 +1,36 @@
 ---
-import Card from '$lib/components/Card.svelte';
-import Pagination from '$lib/components/Pagination.svelte';
+import InfiniteList from '$lib/components/InfiniteList.svelte';
 import Timeline from '$lib/components/Timeline.svelte';
+import { timelineColumn } from '$lib/timeline-column';
 
-type Item = { id: string; image: string; title: string };
+type Item = { id: string; emoji?: string | undefined; title: string; publishedAt?: Date | undefined };
 type Props = {
+  /** すべての記事(レビュー・スライド)。下へスクロールすると、順に追加で表示される */
   items: Item[];
-  urlPrefix: 'articles' | 'reviews';
-  currentPage: number;
-  totalPages: number;
+  urlPrefix: 'articles' | 'reviews' | 'slides';
 };
-const { items, urlPrefix, currentPage, totalPages } = Astro.props;
-const hrefFor = (pageNumber: number) => {
-  if (urlPrefix === 'articles') return pageNumber === 1 ? '/' : `/page/${pageNumber}`;
-  return pageNumber === 1 ? '/reviews' : `/reviews/page/${pageNumber}`;
-};
+const { items, urlPrefix } = Astro.props;
+const listItems = items.map((item) => ({
+  id: item.id,
+  path: `${urlPrefix}/${item.id}`,
+  emoji: item.emoji ?? '',
+  title: item.title,
+  publishedAt: item.publishedAt
+}));
 ---
 
 <main class="container px-3 md:px-10 py-10 mx-auto">
-  <div class="flex flex-col lg:flex-row items-start lg:relative gap-10 lg:gap-0">
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 w-full lg:w-[63%] h-fit">
-      {items.map((item) => (
-        <Card id={item.id} url={`${urlPrefix}/${item.id}`} image={item.image} title={item.title} />
-      ))}
-    </div>
-    <div class="w-full lg:w-[33%] lg:absolute lg:top-0 lg:bottom-0 lg:right-0">
-      <Timeline client:visible />
+  <!--
+    アイテムとタイムラインを1つのグループ(2カラムのグリッド)にし、下の余白(mb-10)を共通にする。
+    タイムラインは、画面の高さの枠(sticky)の中に絶対配置し、投稿は枠の中でスクロールさせる(timeline-column.ts)。
+    アイテムが無限スクロールで増えて一覧が長くなっても、タイムラインはスクロールについてくる。
+  -->
+  <div class="flex flex-col lg:grid lg:grid-cols-[63%_33%] lg:justify-between gap-10 lg:gap-0 mb-10">
+    <InfiniteList items={listItems} client:load />
+    <div class={timelineColumn.lg.wrapper}>
+      <div class={timelineColumn.lg.inner}>
+        <Timeline client:visible />
+      </div>
     </div>
   </div>
-  <Pagination {totalPages} {currentPage} {hrefFor} />
 </main>

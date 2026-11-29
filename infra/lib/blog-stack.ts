@@ -120,7 +120,7 @@ export class BlogStack extends Stack {
       runtime: Runtime.NODEJS_22_X,
       timeout: Duration.seconds(30),
       memorySize: 512,
-      tracing: Tracing.ACTIVE,
+      tracing: Tracing.DISABLED,
       logGroup: lambdaLogs,
       bundling: {
         minify: true,
@@ -155,7 +155,7 @@ export class BlogStack extends Stack {
       runtime: Runtime.NODEJS_22_X,
       timeout: Duration.seconds(60),
       memorySize: 512,
-      tracing: Tracing.ACTIVE,
+      tracing: Tracing.DISABLED,
       logGroup: articleNotificationLogs,
       bundling: {
         minify: true,

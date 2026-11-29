@@ -28,6 +28,20 @@ const SPACE_AFTER_ASCII = new RegExp(`([A-Za-z0-9%)\\]}])[ \\u00a0]+([${JA}])`, 
 const SPACE_BEFORE_ASCII = new RegExp(`([${JA}])[ \\u00a0]+([A-Za-z0-9(\\[])`, 'u');
 
 const ISO_DATE = /(?<![\d.])\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?![\d])/;
+// 先頭が0の2桁以上の数字(01, 02, 05日など)。小数(0.5)・バージョン(1.02)・時刻の分(9:05)・ハイフン区切り・英字直後は対象外
+const ZERO_PADDED = /(?<![\w.:/-])0\d+(?!\d)/;
+// 具体性の無い誇張・定型句(WARN)。writing.md「AI生成コンテンツ特有の表現を避ける」と対応する
+const STOCK_PHRASES = [
+  /革新的|画期的|劇的|飛躍的|圧倒的|包括的|シームレス|ゲームチェンジャー|次世代/,
+  /鍵(?:と|を握)る|強力な/,
+  /が重要(?:だ|である)?$|重要な(?:ポイント|役割)/,
+  /[3三]つの(?:ポイント|要点|柱|メリット|理由)/,
+  /単なる[^。]{0,20}(?:ではなく|でなく)|だけでなく/,
+];
+const RATING_SYMBOLS = /[◎○△✓✔]/;
+const EXCLAMATION = /[！!]/;
+const GENERIC_HEADINGS = new Set(['はじめに', 'まとめ', '今日話すこと', '本日の内容', 'アジェンダ', '目次', 'ありがとうございました', 'ご清聴ありがとうございました']);
+const MAX_EMPHASIS_PER_SLIDE = 2;
 const POLITE_ENDING = /(です|ます|でした|ました|ません|ください)$/;
 const EMOJI = /\p{Extended_Pictographic}/u;
 const UNNAMED_HTTP_STATUS = /\bHTTP ?[1-5]\d{2}\b(?!\s*[(（])/;
@@ -229,6 +243,18 @@ export function checkSlideContent(html) {
       if (date) {
         add('NG', n, 'date', '日付は「YYYY年MM月DD日」の形式にする', date[0]);
       }
+      const padded = ZERO_PADDED.exec(line);
+      if (padded) {
+        add('NG', n, 'zero-pad', '数字を0埋めしない(01→1、05日→5日)', excerpt(line, padded.index, padded[0].length));
+      }
+      for (const phrase of STOCK_PHRASES) {
+        const hit = phrase.exec(line);
+        if (hit) add('WARN', n, 'stock-phrase', '具体性の無い定型句。事実・数値・固有名詞で言い換える', hit[0]);
+      }
+      const symbol = RATING_SYMBOLS.exec(line);
+      if (symbol) add('WARN', n, 'symbol', '◎○△✓のような記号評価を使わない。具体的な数値・事実を書く', symbol[0]);
+      const bang = EXCLAMATION.exec(line);
+      if (bang) add('WARN', n, 'symbol', '感嘆符を使わない', excerpt(line, bang.index, 1));
       const period = line.indexOf('。');
       if (period !== -1) {
         add('NG', n, 'period', '句点「。」を使わない(文は体言止め・言い切りにする)', excerpt(line, period, 1));
@@ -293,6 +319,15 @@ export function checkSlideContent(html) {
       if (identifiers.length > MAX_IDENTIFIERS_PER_SLIDE) {
         add('WARN', n, 'specificity', `コード上の識別子が多い(${identifiers.length}個)。具体的に見せるのはコード例に限る`, identifiers.join(', '));
       }
+    }
+
+    const heading = slide.querySelector('h2')?.textContent.replace(/\s+/g, '').trim();
+    if (heading && GENERIC_HEADINGS.has(heading)) {
+      add('WARN', n, 'generic-heading', '定型の見出し。その枚の結論やトピックを書く', heading);
+    }
+    const emphasis = slide.querySelectorAll('strong, b, em, mark').length;
+    if (emphasis > MAX_EMPHASIS_PER_SLIDE) {
+      add('WARN', n, 'emphasis', `強調が多い(${emphasis}箇所)。${MAX_EMPHASIS_PER_SLIDE}箇所以内に絞る`);
     }
 
     const bulletItems = slide.querySelectorAll('ul.bullets > li, ol.bullets > li').length;

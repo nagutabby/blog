@@ -109,11 +109,12 @@
     --color-bg-elevated: #1c232b;
     --color-text: #f3f5f6;
     --color-text-muted: #aab4bd;
-    --color-accent: #2dd4bf;
-    --color-accent-soft: rgba(45, 212, 191, 0.18);
-    --color-accent-2: #fbbf24;
-    --color-accent-2-soft: rgba(251, 191, 36, 0.18);
+    --color-accent: #6ea8fe;
+    --color-accent-soft: rgba(110, 168, 254, 0.18);
+    --color-accent-2: #f0a35e;
+    --color-accent-2-soft: rgba(240, 163, 94, 0.18);
     --color-border: rgba(255, 255, 255, 0.12);
+    --radius: 12px;
     --font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic",
       -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
@@ -376,7 +377,7 @@
   .card {
     background: var(--color-bg-elevated);
     border: 1px solid var(--color-border);
-    border-radius: 16px;
+    border-radius: var(--radius);
     padding: 32px;
     display: flex;
     flex-direction: column;
@@ -393,7 +394,7 @@
     display: inline-flex;
     align-items: center;
     padding: 4px 14px;
-    border-radius: 99px;
+    border-radius: var(--radius);
     font-size: 20px;
     font-weight: 700;
     letter-spacing: 0.05em;
@@ -412,9 +413,7 @@
   /* 罫線区切りの番号リスト。3〜4項目の一覧を.card-gridより軽い見た目で並べたいときに使う */
   .minimal-list { display: flex; flex-direction: column; width: 100%; border-top: 1px solid var(--color-border); }
   .minimal-item { display: flex; align-items: center; gap: 48px; padding: 32px 24px; border-bottom: 1px solid var(--color-border); }
-  .minimal-num { font-size: 56px; font-weight: 900; font-variant-numeric: tabular-nums; }
-  .minimal-item.warn .minimal-num { color: var(--color-accent-2); }
-  .minimal-item.accent .minimal-num { color: var(--color-accent); }
+  .minimal-num { font-size: 40px; font-weight: 700; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
   .minimal-content { display: flex; flex-direction: column; gap: 8px; }
   .minimal-title { font-size: 32px; font-weight: 700; color: var(--color-text); }
   .minimal-desc { font-size: 26px; color: var(--color-text-muted); }
@@ -445,7 +444,7 @@
   .chat-item.thought .chat-label { color: var(--color-text-muted); }
   .chat-item.said .chat-label { color: var(--color-accent-2); }
   .chat-plain { color: var(--color-text-muted); font-size: 30px; font-weight: 700; line-height: 1.5; }
-  .chat-bubble { position: relative; padding: 24px 32px; font-size: 30px; font-weight: 700; line-height: 1.5; border-radius: 20px; }
+  .chat-bubble { position: relative; padding: 24px 32px; font-size: 30px; font-weight: 700; line-height: 1.5; border-radius: var(--radius); }
   /* 実際の発言(黄色背景)のみ、塗りつぶし+skewさせた尻尾で吹き出しらしい尖った形状にする。
      破線アウトラインの吹き出し(.chat-plainは箱を持たないため対象外)を今後追加する場合、
      尻尾は付けない(尖った形状は塗りつぶしの吹き出しのみの表現とする)。 */
@@ -479,14 +478,13 @@
     font-weight: 700;
     line-height: 1.45;
     color: #2b2013;
-    box-shadow: 6px 10px 20px rgba(0, 0, 0, 0.35);
     display: flex;
     flex-direction: column;
     justify-content: center;
   }
   .sticky-note-tag { font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px; opacity: 0.6; }
-  .sticky-note.warn { background: #f4c98a; transform: rotate(-3deg); }
-  .sticky-note.accent { background: #a9e0d4; transform: rotate(2deg); }
+  .sticky-note.warn { background: #f2c9a0; transform: rotate(-3deg); }
+  .sticky-note.accent { background: #b4cdf5; transform: rotate(2deg); }
 
   figcaption {
     font-size: 26px;
@@ -555,7 +553,7 @@
   .stat-number {
     font-size: 36px;
     font-weight: 700;
-    color: var(--color-accent);
+    color: var(--color-text-muted);
     letter-spacing: 0.05em;
   }
 
@@ -714,7 +712,7 @@
       <div class="cols-1 cols-1--centered">
         <h1><budoux-ja>スライドタイトルを入力</budoux-ja></h1>
         <p class="slide-subtitle"><budoux-ja>サブタイトルや発表内容の要約をここに記載する</budoux-ja></p>
-        <p class="cover-meta"><budoux-ja>発表者名 ・ 所属 ・ 2026年09月07日</budoux-ja></p>
+        <p class="cover-meta"><budoux-ja>発表者名 ・ 所属 ・ 2026年9月7日</budoux-ja></p>
       </div>
     </div>
   </section>
@@ -725,7 +723,7 @@
       <h2><budoux-ja>セクション見出しを入力</budoux-ja></h2>
       <p class="lead"><budoux-ja>このスライドで伝えたい要点を1〜2文で簡潔に述べる</budoux-ja></p>
       <figure>
-        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 600'%3E%3Ccircle cx='600' cy='160' r='56' fill='%232dd4bf' opacity='0.65'/%3E%3Cpath d='M0 460 L200 300 L340 420 L520 250 L800 460 L800 600 L0 600 Z' fill='%232a323c'/%3E%3Cpath d='M0 460 L200 300 L340 420 L520 250 L800 460' fill='none' stroke='%23aab4bd' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' opacity='0.6'/%3E%3C/svg%3E" alt="内容を説明する画像に差し替える(サンプル画像)">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 600'%3E%3Ccircle cx='600' cy='160' r='56' fill='%236ea8fe' opacity='0.65'/%3E%3Cpath d='M0 460 L200 300 L340 420 L520 250 L800 460 L800 600 L0 600 Z' fill='%232a323c'/%3E%3Cpath d='M0 460 L200 300 L340 420 L520 250 L800 460' fill='none' stroke='%23aab4bd' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' opacity='0.6'/%3E%3C/svg%3E" alt="内容を説明する画像に差し替える(サンプル画像)">
         <figcaption><budoux-ja>図表・写真のキャプション</budoux-ja></figcaption>
       </figure>
       <ul class="bullets">
@@ -747,7 +745,7 @@
       <div class="cols-2">
         <div class="col">
           <figure style="flex:1;">
-            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 600'%3E%3Crect x='80' y='250' width='180' height='100' rx='12' fill='none' stroke='%23aab4bd' stroke-width='4'/%3E%3Crect x='360' y='150' width='180' height='100' rx='12' fill='none' stroke='%232dd4bf' stroke-width='4'/%3E%3Crect x='360' y='350' width='180' height='100' rx='12' fill='none' stroke='%23aab4bd' stroke-width='4'/%3E%3Crect x='620' y='250' width='140' height='100' rx='12' fill='none' stroke='%23fbbf24' stroke-width='4'/%3E%3Cpath d='M260 280 L360 220' stroke='%23aab4bd' stroke-width='4' fill='none' marker-end='url(%23arrow)'/%3E%3Cpath d='M260 320 L360 380' stroke='%23aab4bd' stroke-width='4' fill='none' marker-end='url(%23arrow)'/%3E%3Cpath d='M540 210 L620 280' stroke='%23aab4bd' stroke-width='4' fill='none' marker-end='url(%23arrow)'/%3E%3Cpath d='M540 390 L620 320' stroke='%23aab4bd' stroke-width='4' fill='none' marker-end='url(%23arrow)'/%3E%3Cdefs%3E%3Cmarker id='arrow' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'%3E%3Cpath d='M0 0 L10 5 L0 10 Z' fill='%23aab4bd'/%3E%3C/marker%3E%3C/defs%3E%3C/svg%3E" alt="図表・スクリーンショットなどに差し替える(サンプル画像)" style="height:100%; max-height:none;">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 600'%3E%3Crect x='80' y='250' width='180' height='100' rx='12' fill='none' stroke='%23aab4bd' stroke-width='4'/%3E%3Crect x='360' y='150' width='180' height='100' rx='12' fill='none' stroke='%236ea8fe' stroke-width='4'/%3E%3Crect x='360' y='350' width='180' height='100' rx='12' fill='none' stroke='%23aab4bd' stroke-width='4'/%3E%3Crect x='620' y='250' width='140' height='100' rx='12' fill='none' stroke='%23f0a35e' stroke-width='4'/%3E%3Cpath d='M260 280 L360 220' stroke='%23aab4bd' stroke-width='4' fill='none' marker-end='url(%23arrow)'/%3E%3Cpath d='M260 320 L360 380' stroke='%23aab4bd' stroke-width='4' fill='none' marker-end='url(%23arrow)'/%3E%3Cpath d='M540 210 L620 280' stroke='%23aab4bd' stroke-width='4' fill='none' marker-end='url(%23arrow)'/%3E%3Cpath d='M540 390 L620 320' stroke='%23aab4bd' stroke-width='4' fill='none' marker-end='url(%23arrow)'/%3E%3Cdefs%3E%3Cmarker id='arrow' markerWidth='10' markerHeight='10' refX='8' refY='5' orient='auto'%3E%3Cpath d='M0 0 L10 5 L0 10 Z' fill='%23aab4bd'/%3E%3C/marker%3E%3C/defs%3E%3C/svg%3E" alt="図表・スクリーンショットなどに差し替える(サンプル画像)" style="height:100%; max-height:none;">
           </figure>
         </div>
         <div class="col">
@@ -879,17 +877,17 @@
       <h2><budoux-ja>まとめ</budoux-ja></h2>
       <div class="stat-list">
         <div class="stat-item">
-          <span class="stat-number">01</span>
+          <span class="stat-number">1</span>
           <h3><budoux-ja>要点1</budoux-ja></h3>
           <p><budoux-ja>要点1の説明文</budoux-ja></p>
         </div>
         <div class="stat-item">
-          <span class="stat-number">02</span>
+          <span class="stat-number">2</span>
           <h3><budoux-ja>要点2</budoux-ja></h3>
           <p><budoux-ja>要点2の説明文</budoux-ja></p>
         </div>
         <div class="stat-item">
-          <span class="stat-number">03</span>
+          <span class="stat-number">3</span>
           <h3><budoux-ja>要点3</budoux-ja></h3>
           <p><budoux-ja>要点3の説明文</budoux-ja></p>
         </div>
@@ -909,19 +907,19 @@
         <div class="card-grid">
           <div class="card card--accent">
             <div class="card-header">
-              <span class="badge badge--accent">01</span>
+              <span class="badge badge--accent">1</span>
               <h3 class="card-title"><budoux-ja>項目1</budoux-ja></h3>
             </div>
           </div>
           <div class="card card--accent">
             <div class="card-header">
-              <span class="badge badge--accent">02</span>
+              <span class="badge badge--accent">2</span>
               <h3 class="card-title"><budoux-ja>項目2</budoux-ja></h3>
             </div>
           </div>
           <div class="card card--accent">
             <div class="card-header">
-              <span class="badge badge--accent">03</span>
+              <span class="badge badge--accent">3</span>
               <h3 class="card-title"><budoux-ja>項目3</budoux-ja></h3>
             </div>
           </div>
@@ -941,21 +939,21 @@
       <div class="content-center">
         <div class="minimal-list">
           <div class="minimal-item warn">
-            <div class="minimal-num">01</div>
+            <div class="minimal-num">1</div>
             <div class="minimal-content">
               <h3 class="minimal-title"><budoux-ja>項目1</budoux-ja></h3>
               <p class="minimal-desc"><budoux-ja>項目1の説明文</budoux-ja></p>
             </div>
           </div>
           <div class="minimal-item warn">
-            <div class="minimal-num">02</div>
+            <div class="minimal-num">2</div>
             <div class="minimal-content">
               <h3 class="minimal-title"><budoux-ja>項目2</budoux-ja></h3>
               <p class="minimal-desc"><budoux-ja>項目2の説明文</budoux-ja></p>
             </div>
           </div>
           <div class="minimal-item warn">
-            <div class="minimal-num">03</div>
+            <div class="minimal-num">3</div>
             <div class="minimal-content">
               <h3 class="minimal-title"><budoux-ja>項目3</budoux-ja></h3>
               <p class="minimal-desc"><budoux-ja>項目3の説明文</budoux-ja></p>

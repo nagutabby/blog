@@ -74,6 +74,38 @@ describe('checkSlideContent', () => {
     });
   });
 
+  describe('数字の0埋め', () => {
+    it.each(['01', '02', '2026年11月05日', '09'])('%s を検出する', (text) => {
+      expect(rules(checkSlideContent(deck(`<p>${text}</p>`)), 'NG')).toEqual(['zero-pad']);
+    });
+
+    it('0埋めでない数字は許可する', () => {
+      const html = deck('<p>0件、0.5秒、10件、v1.02、9:05、2026年11月5日、100%</p>');
+      expect(checkSlideContent(html)).toEqual([]);
+    });
+
+    it('コード例の中は許可する', () => {
+      expect(rules(checkSlideContent(deck('<pre class="code-block"><code>id: 007</code></pre>')), 'NG')).toEqual([]);
+    });
+  });
+
+  describe('AI特有の表現(WARN)', () => {
+    it.each(['革新的な手法', '品質が重要だ', '3つのポイント', '速いだけでなく安い', '評価は◎', '公開！'])('%s を検出する', (text) => {
+      const findings = checkSlideContent(deck(`<p>${text}</p>`));
+      expect(rules(findings, 'NG')).toEqual([]);
+      expect(rules(findings, 'WARN').length).toBeGreaterThan(0);
+    });
+
+    it('定型の見出しと強調の多用を検出する', () => {
+      const html = deck('<p><strong>a</strong><em>b</em><mark>c</mark></p>').replace('<h2>本文</h2>', '<h2>まとめ</h2>');
+      expect(rules(checkSlideContent(html), 'WARN').sort()).toEqual(['emphasis', 'generic-heading']);
+    });
+
+    it('具体的な記述は検出しない', () => {
+      expect(checkSlideContent(deck('<p>p95レイテンシは480ms→120ms</p>'))).toEqual([]);
+    });
+  });
+
   describe('文体', () => {
     it('句点・敬体・絵文字を検出する', () => {
       const findings = checkSlideContent(deck('<p>終わる。</p><p>対応します</p><p>完了🎉</p>'));

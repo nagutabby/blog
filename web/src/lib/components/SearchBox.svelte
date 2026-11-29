@@ -12,7 +12,9 @@
   // 候補として表示する最大件数。すべては /search で見られる
   const MAX_RESULTS = 8;
 
-  let { debounceMs = DEBOUNCE_MS }: { debounceMs?: number } = $props();
+  // header: ヘッダーの左上に置き、親の幅いっぱいに広がる / sidebar: サイドバーのアイコン列に置き、アイコンの大きさのまま右の内容の上へ広げる
+  let { debounceMs = DEBOUNCE_MS, placement = 'header' }: { debounceMs?: number; placement?: 'header' | 'sidebar' } = $props();
+  const sidebar = $derived(placement === 'sidebar');
 
   let root = $state<HTMLDivElement>();
   let field = $state<HTMLInputElement>();
@@ -101,14 +103,21 @@
 <svelte:window onclick={handleWindowClick} />
 
 <div
-  class={['relative ml-auto transition-[width] duration-200 ease-out', expanded ? 'w-full' : 'w-12']}
+  class={[
+    'relative',
+    sidebar ? 'size-12' : ['mr-auto transition-[width] duration-200 ease-out', expanded ? 'w-full' : 'w-12']
+  ]}
   data-expanded={expanded}
   role="presentation"
   onmouseenter={() => (hovered = true)}
   onmouseleave={() => (hovered = false)}
   bind:this={root}
 >
-  <form role="search" onsubmit={handleSubmit}>
+  <form
+    role="search"
+    onsubmit={handleSubmit}
+    class={sidebar ? ['absolute left-0 top-0 z-30 transition-[width] duration-200 ease-out', expanded ? 'w-80' : 'w-12'] : undefined}
+  >
     <!-- アイコンをクリックすると、入力欄にフォーカスして開く(幅0の入力欄でも確実にフォーカスさせる) -->
     <label
       class={[
@@ -139,7 +148,7 @@
   </form>
 
   {#if open && searched}
-    <ul class="menu bg-base-100 rounded-xl shadow-lg absolute right-0 mt-2 w-full min-w-72 max-h-96 overflow-y-auto flex-nowrap z-30" aria-label="検索結果">
+    <ul class="menu bg-base-100 rounded-xl shadow-lg absolute left-0 mt-2 w-full min-w-72 max-h-96 overflow-y-auto flex-nowrap z-30" aria-label="検索結果">
       {#if failed}
         <li class="menu-disabled"><span>検索の準備に失敗しました。時間をおいて再度お試しください</span></li>
       {:else if results.length === 0}

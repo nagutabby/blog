@@ -1,5 +1,6 @@
 <script lang="ts">
   import { floatingCircle } from '$lib/floating';
+  import SearchBox from '$lib/components/SearchBox.svelte';
   import { navSection, type NavSection } from '$lib/navigation';
 
   type Props = {
@@ -59,7 +60,11 @@
     (検索アイコン SearchBox.svelte も同じデザイン)。
     先頭の丸の上端(pt)を、ヘッダーの絵文字の上端(7.5rem)に揃える。
   -->
-  <nav aria-label="メインメニュー" class="bg-base-300 min-h-full w-16 px-2 pb-2 pt-[7.5rem]" style="view-transition-name: main-nav;">
+  <nav aria-label="メインメニュー" class="bg-base-300 relative min-h-full w-16 px-2 pb-2 pt-[7.5rem]" style="view-transition-name: main-nav;">
+    <!-- 検索アイコンは、ほかのアイコンと区別するため、列の上(ヘッダーの絵文字より上)に離して置く。開くと右の内容の上へ広がる -->
+    <div class="absolute inset-x-0 top-4 flex justify-center">
+      <SearchBox placement="sidebar" />
+    </div>
     <ul class="flex flex-col items-center gap-6">
       {#each items as item (item.href)}
         <li>

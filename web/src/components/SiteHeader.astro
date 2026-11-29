@@ -11,11 +11,11 @@ const { id, emoji, title } = Astro.props;
   ヘッダーの高さは固定にし、絵文字は中央に置く。タイトルの有無で絵文字の位置が変わらないので、
   サイドバーの先頭アイコン(Navigation.svelteのpt)を絵文字の上端に揃えられる。
   lgの場合: 高さ24rem、絵文字9rem → 絵文字の上端は 12rem - 4.5rem = 7.5rem
-  検索欄は、絵文字・タイトルとは別のナビゲーショングループとして、ヘッダー(コンテナ)の右上に置く。
+  検索欄は、絵文字・タイトルとは別のナビゲーショングループとして、狭い画面(lg未満)ではヘッダーの左上に置く。lg以上では、サイドバー(Navigation.svelte)に置く。
   グループの外側(p-4)で、コンテナの上下左右に余白を確保する。
 -->
 <header class="bg-base-300 relative w-full h-72 sm:h-80 lg:h-96">
-  <nav aria-label="サイト内検索" class="absolute inset-x-0 top-0 z-20 flex justify-end p-4">
+  <nav aria-label="サイト内検索" class="absolute inset-x-0 top-0 z-20 flex justify-start p-4 lg:hidden">
     <div class="w-full max-w-sm"><SearchBox client:load /></div>
   </nav>
   <Icon

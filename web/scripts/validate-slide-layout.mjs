@@ -10,6 +10,7 @@
 //
 // 使い方:
 //   node web/scripts/validate-slide-layout.mjs [path/to/slide.html]
+//   最小フォントサイズ(slide-font-rules.mjs)も検査する。
 //   (引数省略時は web/static/content/templates/slide.html を検証する)
 //
 // 前提: ローカルにGoogle Chrome(またはChromium)がインストールされていること。
@@ -18,6 +19,7 @@
 import puppeteer from 'puppeteer-core';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { FONT_RULES } from './slide-font-rules.mjs';
 
 const OVERFLOW_TOLERANCE_PX = 1; // サブピクセルの丸め誤差を吸収する
 const GAP_TOLERANCE_PX = 1; // 見出し-本文間隔の許容誤差(サブピクセルの丸め)
@@ -90,6 +92,38 @@ async function main() {
       });
     }, OVERFLOW_TOLERANCE_PX);
 
+    // 表(table.simple-table)が親要素の左右中央に置かれているかを検査する
+    const tableOffCenter = await page.evaluate((tolerance) => {
+      const found = [];
+      Array.from(document.querySelectorAll('.slide')).forEach((slide, i) => {
+        for (const table of slide.querySelectorAll('table.simple-table')) {
+          const parent = table.parentElement.getBoundingClientRect();
+          const rect = table.getBoundingClientRect();
+          const left = rect.left - parent.left;
+          const right = parent.right - rect.right;
+          if (Math.abs(left - right) > tolerance) found.push({ index: i + 1, left: Math.round(left), right: Math.round(right) });
+        }
+      });
+      return found;
+    }, GAP_TOLERANCE_PX);
+
+    // 項目ごとの最小フォントサイズ(slide-font-rules.mjs)を、計算済みのfont-sizeで検査する
+    const fontViolations = await page.evaluate((rules) => {
+      const found = [];
+      Array.from(document.querySelectorAll('.slide')).forEach((slide, i) => {
+        for (const rule of rules) {
+          for (const el of slide.querySelectorAll(rule.selector)) {
+            if (!el.textContent.trim()) continue;
+            const size = parseFloat(getComputedStyle(el).fontSize);
+            if (size < rule.min) {
+              found.push({ index: i + 1, name: rule.name, size, min: rule.min, text: el.textContent.trim().slice(0, 20) });
+            }
+          }
+        }
+      });
+      return found;
+    }, FONT_RULES);
+
     if (slides.length === 0) {
       console.error('NG: .slide 要素が1つも見つかりません');
       process.exitCode = 1;
@@ -139,6 +173,24 @@ async function main() {
       } else {
         console.log(`OK: 見出しと本文の間隔は全スライドで統一されています(${baseline}px)`);
       }
+    }
+
+    if (tableOffCenter.length > 0) {
+      console.error('NG: 表が左右中央に配置されていません:');
+      for (const t of tableOffCenter) {
+        console.error(`  - ${t.index}枚目: 左の余白 ${t.left}px / 右の余白 ${t.right}px`);
+      }
+      hasError = true;
+    }
+
+    if (fontViolations.length > 0) {
+      console.error('NG: 最小フォントサイズを下回る箇所があります:');
+      for (const v of fontViolations) {
+        console.error(`  - ${v.index}枚目 ${v.name}: ${v.size}px < ${v.min}px(「${v.text}」)`);
+      }
+      hasError = true;
+    } else {
+      console.log('OK: 全項目が最小フォントサイズ以上です');
     }
 
     if (hasError) {

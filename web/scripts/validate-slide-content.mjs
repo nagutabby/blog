@@ -28,8 +28,8 @@ const SPACE_AFTER_ASCII = new RegExp(`([A-Za-z0-9%)\\]}])[ \\u00a0]+([${JA}])`, 
 const SPACE_BEFORE_ASCII = new RegExp(`([${JA}])[ \\u00a0]+([A-Za-z0-9(\\[])`, 'u');
 
 const ISO_DATE = /(?<![\d.])\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?![\d])/;
-// 先頭が0の2桁以上の数字(01, 02, 05日など)。小数(0.5)・バージョン(1.02)・時刻の分(9:05)・ハイフン区切り・英字直後は対象外
-const ZERO_PADDED = /(?<![\w.:/-])0\d+(?!\d)/;
+// 先頭が0の2桁以上の数字(01, 02, 05日など)。小数(0.5)・桁区切り(3,000)・バージョン(1.02)・時刻の分(9:05)・ハイフン区切り・英字直後は対象外
+const ZERO_PADDED = /(?<![\w.:/,-])0\d+(?!\d)/;
 // 具体性の無い誇張・定型句(WARN)。writing.md「AI生成コンテンツ特有の表現を避ける」と対応する
 const STOCK_PHRASES = [
   /革新的|画期的|劇的|飛躍的|圧倒的|包括的|シームレス|ゲームチェンジャー|次世代/,
@@ -238,6 +238,11 @@ export function checkSlideContent(html) {
       }
     }
 
+    // 問題文など、句点を例外的に許可する要素(data-allow-period)は句点の検査から外す
+    const periodTarget = slide.cloneNode(true);
+    periodTarget.querySelectorAll('[data-allow-period]').forEach((el) => el.remove());
+    const periodLines = new Set(collectLines(periodTarget));
+
     for (const line of lines) {
       const date = ISO_DATE.exec(line);
       if (date) {
@@ -255,7 +260,7 @@ export function checkSlideContent(html) {
       if (symbol) add('WARN', n, 'symbol', '◎○△✓のような記号評価を使わない。具体的な数値・事実を書く', symbol[0]);
       const bang = EXCLAMATION.exec(line);
       if (bang) add('WARN', n, 'symbol', '感嘆符を使わない', excerpt(line, bang.index, 1));
-      const period = line.indexOf('。');
+      const period = periodLines.has(line) ? line.indexOf('。') : -1;
       if (period !== -1) {
         add('NG', n, 'period', '句点「。」を使わない(文は体言止め・言い切りにする)', excerpt(line, period, 1));
       }

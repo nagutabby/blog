@@ -108,7 +108,7 @@
     --color-bg: #12161b;
     --color-bg-elevated: #1c232b;
     --color-text: #f3f5f6;
-    --color-text-muted: #aab4bd;
+    --color-text-muted: #dce3e9;
     --color-accent: #6ea8fe;
     --color-accent-soft: rgba(110, 168, 254, 0.18);
     --color-accent-2: #f0a35e;
@@ -244,11 +244,11 @@
     content: "";
     position: absolute;
     left: 0;
-    top: 14px;
+    top: calc(0.8em - 8px); /* 1行目(line-height 1.6)の上下中央 */
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: var(--color-accent);
+    background: var(--color-text);
   }
 
   /* min-height: 0 が無いとflexアイテムとしての自動最小サイズが効き、親(.cols-1)の高さが
@@ -395,15 +395,15 @@
     align-items: center;
     padding: 4px 14px;
     border-radius: var(--radius);
-    font-size: 20px;
+    font-size: 24px;
     font-weight: 700;
     letter-spacing: 0.05em;
   }
   .badge--warn { background: var(--color-accent-2-soft); color: var(--color-accent-2); }
   .badge--accent { background: var(--color-accent-soft); color: var(--color-accent); }
 
-  .card-title { font-size: 32px; font-weight: 700; color: var(--color-text); line-height: 1.3; }
-  .card-body { font-size: 26px; color: var(--color-text-muted); line-height: 1.5; }
+  .card-title { font-size: 36px; font-weight: 700; color: var(--color-text); line-height: 1.3; }
+  .card-body { font-size: 28px; color: var(--color-text-muted); line-height: 1.5; }
 
   /* =========================================================
      カード代替案(抽象的なカード+矢印に偏りすぎた/実データのスクリーンショットを
@@ -415,15 +415,15 @@
   .minimal-item { display: flex; align-items: center; gap: 48px; padding: 32px 24px; border-bottom: 1px solid var(--color-border); }
   .minimal-num { font-size: 40px; font-weight: 700; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
   .minimal-content { display: flex; flex-direction: column; gap: 8px; }
-  .minimal-title { font-size: 32px; font-weight: 700; color: var(--color-text); }
-  .minimal-desc { font-size: 26px; color: var(--color-text-muted); }
+  .minimal-title { font-size: 36px; font-weight: 700; color: var(--color-text); }
+  .minimal-desc { font-size: 28px; color: var(--color-text-muted); }
 
   /* ビッグ・ステートメント対比。2つの短い主張を罫線+太字で強く対比させたいときに使う(.compareより主張が主役) */
   .statement-compare { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 32px; }
   .statement-box { flex: 1; display: flex; flex-direction: column; gap: 16px; padding-left: 24px; }
   .statement-box.warn { border-left: 4px solid var(--color-accent-2); }
   .statement-box.accent { border-left: 4px solid var(--color-accent); }
-  .statement-tag { font-size: 20px; font-weight: 700; letter-spacing: 0.1em; }
+  .statement-tag { font-size: 24px; font-weight: 700; letter-spacing: 0.1em; }
   .statement-box.warn .statement-tag { color: var(--color-accent-2); }
   .statement-box.accent .statement-tag { color: var(--color-accent); }
   .statement-text { font-size: 32px; font-weight: 700; line-height: 1.5; color: var(--color-text); }
@@ -440,7 +440,7 @@
   .chat-item { display: flex; flex-direction: column; gap: 10px; max-width: 78%; }
   .chat-item.thought { align-self: flex-start; align-items: flex-start; }
   .chat-item.said { align-self: flex-end; align-items: flex-end; }
-  .chat-label { display: block; font-size: 20px; font-weight: 700; letter-spacing: 0.04em; }
+  .chat-label { display: block; font-size: 24px; font-weight: 700; letter-spacing: 0.04em; }
   .chat-item.thought .chat-label { color: var(--color-text-muted); }
   .chat-item.said .chat-label { color: var(--color-accent-2); }
   .chat-plain { color: var(--color-text-muted); font-size: 30px; font-weight: 700; line-height: 1.5; }
@@ -482,7 +482,7 @@
     flex-direction: column;
     justify-content: center;
   }
-  .sticky-note-tag { font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px; opacity: 0.6; }
+  .sticky-note-tag { font-size: 24px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px; opacity: 0.6; }
   .sticky-note.warn { background: #f2c9a0; transform: rotate(-3deg); }
   .sticky-note.accent { background: #b4cdf5; transform: rotate(2deg); }
 
@@ -522,6 +522,20 @@
   }
 
   .compare-item .icon { color: var(--color-accent); }
+  /* 比較・数値リスト・番号リストの中で2文以上を書くときの箇条書き(本文の箇条書きより小さく、最小30pxを守る) */
+  .compare-item ul.bullets, .stat-item ul.bullets, .minimal-content ul.bullets, .statement-box ul.bullets {
+    font-size: 30px;
+    line-height: 1.6;
+    gap: 12px;
+    color: var(--color-text-muted);
+  }
+  .compare-item ul.bullets li, .stat-item ul.bullets li, .minimal-content ul.bullets li, .statement-box ul.bullets li { padding-left: 36px; }
+  .compare-item ul.bullets li::before, .stat-item ul.bullets li::before, .minimal-content ul.bullets li::before, .statement-box ul.bullets li::before {
+    top: calc(0.8em - 6px);
+    width: 12px;
+    height: 12px;
+  }
+
   .compare-item p { font-size: 30px; line-height: 1.6; color: var(--color-text-muted); }
 
   /* 2つ目の選択肢(B)はアクセントカラーを変え、対比であることを色でも表す */
@@ -576,8 +590,11 @@
   .code-keyword { color: var(--color-accent); font-weight: 600; }
 
   /* 表の例: 背景色・角丸は使わず、横罫線・縦罫線・ヘッダー下線のみで構成する */
+  /* 幅は文字数に応じて決め、最大でも親の幅(100%)まで。左右中央に置く(auto marginでflexのstretchも無効になる) */
   table.simple-table {
-    width: 100%;
+    width: auto;
+    max-width: 100%;
+    margin-inline: auto;
     border-collapse: collapse;
     font-size: 32px;
   }

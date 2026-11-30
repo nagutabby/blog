@@ -80,7 +80,7 @@ describe('checkSlideContent', () => {
     });
 
     it('0埋めでない数字は許可する', () => {
-      const html = deck('<p>0件、0.5秒、10件、v1.02、9:05、2026年11月5日、100%</p>');
+      const html = deck('<p>0件、0.5秒、10件、v1.02、9:05、2026年11月5日、100%、3,000円</p>');
       expect(checkSlideContent(html)).toEqual([]);
     });
 
@@ -110,6 +110,12 @@ describe('checkSlideContent', () => {
     it('句点・敬体・絵文字を検出する', () => {
       const findings = checkSlideContent(deck('<p>終わる。</p><p>対応します</p><p>完了🎉</p>'));
       expect(rules(findings, 'NG').sort()).toEqual(['emoji', 'period', 'polite']);
+    });
+
+    it('data-allow-period を付けた要素の句点は許可し、外の句点は検出する', () => {
+      const allowed = '<p class="lead" data-allow-period>状況を示す。原因はどれか</p>';
+      expect(checkSlideContent(deck(allowed))).toEqual([]);
+      expect(rules(checkSlideContent(deck(`${allowed}<p>終わる。</p>`)), 'NG')).toEqual(['period']);
     });
 
     it('テンプレートの文言の残りを検出する', () => {

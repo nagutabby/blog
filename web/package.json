@@ -62,7 +62,7 @@
     "@aws-sdk/lib-dynamodb": "^3.1146.0",
     "@hono/zod-validator": "^0.9.1",
     "canonicalize": "^5.1.0",
-    "hono": "^4.13.12",
+    "hono": "^4.13.16",
     "zod": "^4.6.5"
   }
 }

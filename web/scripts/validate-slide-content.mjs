@@ -36,9 +36,8 @@ const SPACE_BEFORE_ASCII = new RegExp(`([${JA}])[ \\u00a0]+([A-Za-z0-9(\\[])`, '
 const URL_PATTERN = /https?:\/\/[\x21-\x7e]+/g;
 const stripUrls = (line) => line.replace(URL_PATTERN, '').trim();
 
-// 括弧(全角・半角)による説明を加えない。HTTPステータスの名称併記(HTTP 501(Not Implemented))だけは例外
+// 括弧(全角・半角)による説明を加えない。例外はコードと出典の題名の中だけ
 const PAREN = /[（(]/;
-const HTTP_STATUS_NAME = /\bHTTP ?[1-5]\d{2}\s*[(（][^)）]*[)）]/g;
 
 const ISO_DATE = /(?<![\d.])\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?![\d])/;
 // 先頭が0の2桁以上の数字(01, 02, 05日など)。小数(0.5)・桁区切り(3,000)・バージョン(1.02)・時刻の分(9:05)・ハイフン区切り・英字直後は対象外
@@ -57,7 +56,7 @@ const GENERIC_HEADINGS = new Set(['はじめに', 'まとめ', '今日話すこ�
 const MAX_EMPHASIS_PER_SLIDE = 2;
 const POLITE_ENDING = /(です|ます|でした|ました|ません|ください)$/;
 const EMOJI = /\p{Extended_Pictographic}/u;
-const UNNAMED_HTTP_STATUS = /\bHTTP ?[1-5]\d{2}\b(?!\s*[(（])/;
+const UNNAMED_HTTP_STATUS = /\bHTTP ?[1-5]\d{2}\b(?! [A-Z][a-z]+)/;
 const BARE_STATUS_VERB = /(?<![A-Za-z0-9.,])[1-5]\d{2}(?= ?(?:を返す|が返る|で失敗|エラー|ステータス))/;
 const FILE_PATH = /[\w.-]+\/[\w./-]+\.[A-Za-z]{1,5}\b/;
 const IDENTIFIER = /\b[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*\b|\b[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+\b/g;
@@ -317,10 +316,9 @@ export function checkSlideContent(html) {
     const withoutTitles = (line) => quotedSpans(line).reduceRight((rest, { start, end }) => rest.slice(0, start) + rest.slice(end), line);
     const parenLines = [...collectLines(parenTarget), ...sourceLines.map(withoutTitles)];
     for (const line of parenLines.map(stripUrls)) {
-      const rest = line.replace(HTTP_STATUS_NAME, '');
-      const paren = PAREN.exec(rest);
+      const paren = PAREN.exec(line);
       if (paren) {
-        add('NG', n, 'parenthesis', '括弧による説明を加えない。必要な補足は本文に書き、不要なら削る', excerpt(rest, paren.index, 1));
+        add('NG', n, 'parenthesis', '括弧による説明を加えない。必要な補足は本文に書き、不要なら削る', excerpt(line, paren.index, 1));
       }
     }
 
@@ -364,7 +362,7 @@ export function checkSlideContent(html) {
       }
       const unnamed = UNNAMED_HTTP_STATUS.exec(line);
       if (unnamed) {
-        add('WARN', n, 'status-code', 'HTTPステータスは名称を併記する(例: HTTP 501(Not Implemented))', unnamed[0]);
+        add('WARN', n, 'status-code', 'HTTPステータスは名称を併記する(例: HTTP 501 Not Implemented)', unnamed[0]);
       }
       const bare = unnamed ? null : BARE_STATUS_VERB.exec(line);
       if (bare) {
@@ -482,7 +480,8 @@ export async function checkSourcesOnline(html, fetchPageFn = fetchPage) {
         continue;
       }
       if (!page.contentType.includes('html')) {
-        warn('HTML以外のため、題名を機械では確認できない。目視で確認する', url);
+        // PDFなどは題名を省略してよい。題名を書いたときだけ、目視で確認するよう促す
+        if (titles.length > 0) warn('HTML以外のため、題名を機械では確認できない。目視で確認するか、題名を省略する', url);
         continue;
       }
       const pageDoc = new JSDOM(page.body).window.document;

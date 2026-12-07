@@ -124,8 +124,9 @@ describe('checkSlideContent', () => {
       expect(rules(checkSlideContent(deck(body)), 'NG')).toEqual(['parenthesis']);
     });
 
-    it('HTTPステータスの名称併記とコード(code・pre)の中は許可する', () => {
-      const html = deck('<p>残りはHTTP 501(Not Implemented)を返す</p><p><code>fetch()</code>を呼ぶ</p><pre class="code-block"><code>f(x)</code></pre>');
+    it('コード(code・pre)の中は許可し、HTTPステータスの名称の括弧書きは検出する', () => {
+      expect(rules(checkSlideContent(deck('<p>残りはHTTP 501(Not Implemented)を返す</p>')), 'NG')).toEqual(['parenthesis']);
+      const html = deck('<p><code>fetch()</code>を呼ぶ</p><pre class="code-block"><code>f(x)</code></pre>');
       expect(rules(checkSlideContent(html), 'NG')).toEqual([]);
     });
 
@@ -186,11 +187,15 @@ describe('checkSlideContent', () => {
         'https://example.org/b': { contentType: 'application/pdf', body: '' },
       };
       const fetchPage = async (url) => pages[url];
+      const pdfWithoutTitle = html.replace('社名「別の題名」', '社名');
       expect(await checkSourcesOnline(html, fetchPage)).toMatchObject([{ level: 'WARN', rule: 'source-online', excerpt: 'https://example.org/b' }]);
 
       pages['https://example.org/a'].body = '<html><body>違う題名</body></html>';
       const findings = await checkSourcesOnline(html, fetchPage);
       expect(findings.map((f) => f.excerpt)).toEqual(['題名 ABC', 'https://example.org/b']);
+
+      // 題名を省略したPDFは指摘しない(上で本文が違うことになった a は、a の指摘だけが残る)
+      expect((await checkSourcesOnline(pdfWithoutTitle, fetchPage)).map((f) => f.excerpt)).toEqual(['題名 ABC']);
 
       const failing = async () => { throw new Error('HTTP 404'); };
       expect((await checkSourcesOnline(html, failing)).map((f) => f.rule)).toEqual(['source-online', 'source-online']);
@@ -284,7 +289,7 @@ describe('checkSlideContent', () => {
     it('数値だけのHTTPステータスは名称の併記を促す', () => {
       expect(rules(checkSlideContent(deck('<p>残りは501を返す</p>')), 'WARN')).toEqual(['status-code']);
       expect(rules(checkSlideContent(deck('<p>残りはHTTP 501を返す</p>')), 'WARN')).toEqual(['status-code']);
-      expect(checkSlideContent(deck('<p>残りはHTTP 501(Not Implemented)を返す</p>'))).toEqual([]);
+      expect(checkSlideContent(deck('<p>残りはHTTP 501 Not Implementedを返す</p>'))).toEqual([]);
     });
   });
 });

@@ -36,6 +36,8 @@
       .slide:not([data-current]) { display: none !important; }
     `;
     doc.head.appendChild(style);
+    // iframe にフォーカスがあるとキーイベントは親の window に届かないため、iframe 内でも拾う
+    doc.addEventListener('keydown', handleKey);
     totalPages = slides().length;
     showPage();
   }

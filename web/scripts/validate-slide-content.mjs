@@ -13,6 +13,9 @@
 //   node web/scripts/validate-slide-content.mjs --fix web/static/content/slides/<id>.html
 //     --fix は、半角英数字と日本語の間の半角スペース(space)だけを自動で削除してから検証する。
 //     日付・句点・構成などは意味を変えるため自動修正せず、NG/WARNとして報告するだけにする。
+//   node web/scripts/validate-slide-content.mjs --check-sources web/static/content/slides/<id>.html
+//     参考文献の題名がリンク先のページに書かれているかを、ネットワークで照合する(WARNのみ、終了コードには影響しない)。
+//     ネットワークを使うため通常の検証には含めない。出典欄と参考文献の表記の一致は、通常の検証で見る。
 //
 // <pre>(コード例)・<script>・<style> の中身は検証対象外。コード中の日付や空白は自由に書ける。
 // ただし出典欄(.footnote)と参考文献(ol.references)の<pre>は検査の回避になるためNG。
@@ -32,6 +35,10 @@ const SPACE_BEFORE_ASCII = new RegExp(`([${JA}])[ \\u00a0]+([A-Za-z0-9(\\[])`, '
 // URL(ASCII印字文字の連続)。出典・参考文献のURLは書き換えられないため、表記の検査から除く
 const URL_PATTERN = /https?:\/\/[\x21-\x7e]+/g;
 const stripUrls = (line) => line.replace(URL_PATTERN, '').trim();
+
+// 括弧(全角・半角)による説明を加えない。HTTPステータスの名称併記(HTTP 501(Not Implemented))だけは例外
+const PAREN = /[（(]/;
+const HTTP_STATUS_NAME = /\bHTTP ?[1-5]\d{2}\s*[(（][^)）]*[)）]/g;
 
 const ISO_DATE = /(?<![\d.])\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?![\d])/;
 // 先頭が0の2桁以上の数字(01, 02, 05日など)。小数(0.5)・桁区切り(3,000)・バージョン(1.02)・時刻の分(9:05)・ハイフン区切り・英字直後は対象外
@@ -112,6 +119,36 @@ function collectLines(root) {
   walk(root);
   flush();
   return lines;
+}
+
+/** 行の中の最も外側の「…」の範囲を返す(題名の中の「」は入れ子として扱う) */
+function quotedSpans(line) {
+  const spans = [];
+  let depth = 0;
+  let start = -1;
+  for (let i = 0; i < line.length; i += 1) {
+    if (line[i] === '「') {
+      if (depth === 0) start = i;
+      depth += 1;
+    } else if (line[i] === '」' && depth > 0) {
+      depth -= 1;
+      if (depth === 0) spans.push({ start, end: i + 1 });
+    }
+  }
+  return spans;
+}
+
+/** 「社名「題名」」の形の出典を、社名を含めて切り出す(出典: などの前置きは含めない) */
+const sourceToken = (line, span) => line.slice(0, span.start).match(/[^\s:：]*$/)[0] + line.slice(span.start, span.end);
+
+const sameUrl = (a, b) => a.replace(/\/$/, '') === b.replace(/\/$/, '');
+
+/** 参考文献(最終ページのol.references li)を、本文のテキストとURLの組にする */
+function referenceEntries(slide) {
+  return [...slide.querySelectorAll('ol.references li')].map((li) => {
+    const text = collectLines(li).join(' ');
+    return { text: text.replace(URL_PATTERN, '').replace(/\s+/g, ' ').trim(), urls: text.match(URL_PATTERN) ?? [] };
+  });
 }
 
 function excerpt(line, index, length = 0) {
@@ -227,6 +264,30 @@ export function checkSlideContent(html) {
     }
   });
 
+  // ---- 出典: 各ページの出典欄は、参考文献の社名・題名を書き換えずに使う(1行1件) ----
+  const references = referenceEntries(last);
+  slides.slice(0, -1).forEach((slide, i) => {
+    for (const note of slide.querySelectorAll('.footnote')) {
+      for (const line of collectLines(note)) {
+        const urls = line.match(URL_PATTERN) ?? [];
+        const text = line.replace(URL_PATTERN, '');
+        for (const url of urls) {
+          const entry = references.find((ref) => ref.urls.some((candidate) => sameUrl(candidate, url)));
+          if (!entry) {
+            add('NG', i + 1, 'source', '出典のURLが参考文献にない。参考文献と同じURLを書く', url);
+            continue;
+          }
+          for (const span of quotedSpans(text)) {
+            const token = sourceToken(text, span);
+            if (!entry.text.includes(token)) {
+              add('NG', i + 1, 'source', '出典の社名・題名が参考文献と違う。参考文献の表記をそのまま使う', token);
+            }
+          }
+        }
+      }
+    }
+  });
+
   // ---- 表記(全文: 見出し・本文・注記・参考文献) ----
   slides.forEach((slide, i) => {
     const n = i + 1;
@@ -246,6 +307,20 @@ export function checkSlideContent(html) {
       }
       for (const match of line.matchAll(new RegExp(SPACE_BEFORE_ASCII.source, 'gu'))) {
         add('NG', n, 'space', '日本語と半角英数字の間に半角スペースを入れない', excerpt(line, match.index, match[0].length));
+      }
+    }
+
+    // 括弧による説明を加えない。コード(code)は対象外。出典欄・参考文献は、書き換えられない題名の「」の中だけ対象外
+    const parenTarget = slide.cloneNode(true);
+    parenTarget.querySelectorAll('.footnote, ol.references, code').forEach((el) => el.remove());
+    const sourceLines = [...slide.querySelectorAll('.footnote, ol.references')].flatMap((el) => collectLines(el));
+    const withoutTitles = (line) => quotedSpans(line).reduceRight((rest, { start, end }) => rest.slice(0, start) + rest.slice(end), line);
+    const parenLines = [...collectLines(parenTarget), ...sourceLines.map(withoutTitles)];
+    for (const line of parenLines.map(stripUrls)) {
+      const rest = line.replace(HTTP_STATUS_NAME, '');
+      const paren = PAREN.exec(rest);
+      if (paren) {
+        add('NG', n, 'parenthesis', '括弧による説明を加えない。必要な補足は本文に書き、不要なら削る', excerpt(rest, paren.index, 1));
       }
     }
 
@@ -376,6 +451,52 @@ export function checkSlideContent(html) {
   return findings;
 }
 
+const normalizeForMatch = (text) => text.normalize('NFKC').replace(/\s+/g, '');
+
+async function fetchPage(url) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(20000), headers: { 'user-agent': 'slide-source-check' } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const contentType = res.headers.get('content-type') ?? '';
+  return { contentType, body: contentType.includes('html') ? await res.text() : '' };
+}
+
+/**
+ * 参考文献の題名が、リンク先のページに書かれているかを照合する(ネットワークを使うため --check-sources で実行)。
+ * 取得できない・HTML以外・題名が見つからないものは、機械では断定できないためWARNにして目視で確認する。
+ * fetchPageは差し替えられる({ contentType, body } を返す関数)。
+ */
+export async function checkSourcesOnline(html, fetchPageFn = fetchPage) {
+  const doc = new JSDOM(html).window.document;
+  const slides = [...doc.querySelectorAll('.slide')];
+  const slide = slides.length;
+  const findings = [];
+  const warn = (message, text) => findings.push({ level: 'WARN', slide, rule: 'source-online', message, excerpt: text });
+  for (const entry of referenceEntries(slides[slides.length - 1])) {
+    const titles = quotedSpans(entry.text).map(({ start, end }) => entry.text.slice(start + 1, end - 1));
+    for (const url of entry.urls) {
+      let page;
+      try {
+        page = await fetchPageFn(url);
+      } catch (error) {
+        warn(`ページを取得できない(${error.message})。題名を目視で確認する`, url);
+        continue;
+      }
+      if (!page.contentType.includes('html')) {
+        warn('HTML以外のため、題名を機械では確認できない。目視で確認する', url);
+        continue;
+      }
+      const pageDoc = new JSDOM(page.body).window.document;
+      const pageText = normalizeForMatch(`${pageDoc.title} ${pageDoc.documentElement.textContent}`);
+      for (const title of titles) {
+        if (!pageText.includes(normalizeForMatch(title))) {
+          warn('題名がリンク先のページに見つからない。原文の題名と一致しているか確認する', title);
+        }
+      }
+    }
+  }
+  return findings;
+}
+
 function report(path, findings) {
   const sorted = [...findings].sort((a, b) => (a.slide ?? 0) - (b.slide ?? 0));
   for (const f of sorted) {
@@ -393,9 +514,10 @@ function report(path, findings) {
   return ng;
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
   const fix = args.includes('--fix');
+  const checkSources = args.includes('--check-sources');
   const targets = args.filter((arg) => !arg.startsWith('--'));
   if (targets.length === 0) {
     console.error('使い方: node web/scripts/validate-slide-content.mjs [--fix] <path/to/slide.html> [...]');
@@ -420,10 +542,15 @@ function main() {
       console.log(`FIXED: 半角スペースを${fixed.count}箇所削除しました(${target})`);
     }
     if (report(target, checkSlideContent(html)) > 0) failed = true;
+    if (checkSources) {
+      const online = await checkSourcesOnline(html);
+      for (const f of online) console.log(`${f.level}: 参考文献 [${f.rule}] ${f.message} : ${f.excerpt}`);
+      console.log(`${online.length === 0 ? 'OK' : 'WARN'}: 参考文献の題名の照合を終えました(${target})`);
+    }
   }
   if (failed) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  main();
+  await main();
 }

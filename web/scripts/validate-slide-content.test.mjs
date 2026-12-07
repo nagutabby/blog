@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkSlideContent, fixSpaces } from './validate-slide-content.mjs';
+import { checkSlideContent, checkSourcesOnline, fixSpaces } from './validate-slide-content.mjs';
 
 const footer = (n) => `<div class="slide-footer"><span class="footnote"></span><span class="page-number">${n} / 3</span></div>`;
 
@@ -39,7 +39,7 @@ describe('checkSlideContent', () => {
     });
 
     it('英単語どうしの空白と、中点・括弧の前後は検出しない', () => {
-      const html = deck('<p>AWS Emulator・LocalStack(比較)と HTTPS</p>');
+      const html = deck('<p>AWS Emulator・LocalStack・「比較」と HTTPS</p>');
       expect(rules(checkSlideContent(html), 'NG')).toEqual(['space']); // 「と HTTPS」だけが違反
     });
 
@@ -90,7 +90,11 @@ describe('checkSlideContent', () => {
   });
 
   describe('出典・参考文献のURL', () => {
-    const withFootnote = (inner) => deck('<p>本文</p>').replace('<span class="footnote"></span>', `<span class="footnote">${inner}</span>`);
+    // 出典のURLは参考文献にも載せる(載っていないと source で NG になる)
+    const withFootnote = (inner) =>
+      deck('<p>本文</p>')
+        .replace('<span class="footnote"></span>', `<span class="footnote">${inner}</span>`)
+        .replace('<li><div>出典の例</div></li>', '<li><div>出典の例<div class="ref-meta">https://example.org/entry/2025/09/01/080000 https://example.org/a</div></div></li>');
 
     it('URLに含まれる日付風の文字列は検出しない', () => {
       const html = withFootnote('出典: 技術ブログ <span class="src-url">https://example.org/entry/2025/09/01/080000</span>');
@@ -112,6 +116,84 @@ describe('checkSlideContent', () => {
       expect(rules(checkSlideContent(footnote), 'NG')).toEqual(['source-format']);
       const references = deck('<p>本文</p>').replace('<li><div>出典の例</div></li>', '<li><div><pre>https://example.org/a</pre></div></li>');
       expect(rules(checkSlideContent(references), 'NG')).toEqual(['source-format']);
+    });
+  });
+
+  describe('括弧による説明', () => {
+    it.each(['<p>品質保証(QA)を行う</p>', '<p>品質保証（QA）を行う</p>', '<h3>見出し（補足）</h3>'])('%s を検出する', (body) => {
+      expect(rules(checkSlideContent(deck(body)), 'NG')).toEqual(['parenthesis']);
+    });
+
+    it('HTTPステータスの名称併記とコード(code・pre)の中は許可する', () => {
+      const html = deck('<p>残りはHTTP 501(Not Implemented)を返す</p><p><code>fetch()</code>を呼ぶ</p><pre class="code-block"><code>f(x)</code></pre>');
+      expect(rules(checkSlideContent(html), 'NG')).toEqual([]);
+    });
+
+    it('出典欄の題名の中の括弧は許可し、題名の外の括弧は検出する', () => {
+      const withNote = (note) => deck('<p>本文</p>').replace('<span class="footnote"></span>', `<span class="footnote">${note}</span>`);
+      expect(rules(checkSlideContent(withNote('出典: 社名「題名(後編)」')), 'NG')).toEqual([]);
+      expect(rules(checkSlideContent(withNote('出典: 社名「題名(後編)」(抜粋)')), 'NG')).toEqual(['parenthesis']);
+    });
+  });
+
+  describe('出典と参考文献の一致', () => {
+    const withSource = (note, entry = '社名「題名(後編)」<div class="ref-meta">https://example.org/a</div>') =>
+      deck('<p>本文</p>')
+        .replace('<span class="footnote"></span>', `<span class="footnote"><div>${note}</div></span>`)
+        .replace('<li><div>出典の例</div></li>', `<li><div>${entry}</div></li>`);
+
+    it('参考文献と同じ社名・題名・URLなら、題名の括弧があっても指摘しない', () => {
+      const html = withSource('出典: 社名「題名(後編)」をもとに整理 <span class="src-url">https://example.org/a</span>');
+      expect(checkSlideContent(html)).toEqual([]);
+    });
+
+    it('題名の中に「」があっても、外側の「」ごと一致を見る', () => {
+      const entry = '社名「「全員品質」の話」<div class="ref-meta">https://example.org/a</div>';
+      expect(checkSlideContent(withSource('出典: 社名「「全員品質」の話」 https://example.org/a', entry))).toEqual([]);
+      expect(rules(checkSlideContent(withSource('出典: 社名「「全員品質」の話題」 https://example.org/a', entry)), 'NG')).toEqual(['source']);
+    });
+
+    it('題名を言い換えると NG', () => {
+      const html = withSource('出典: 社名「題名」 https://example.org/a');
+      expect(rules(checkSlideContent(html), 'NG')).toEqual(['source']);
+    });
+
+    it('社名を言い換えると NG', () => {
+      const html = withSource('出典: 別名「題名(後編)」 https://example.org/a');
+      expect(rules(checkSlideContent(html), 'NG')).toEqual(['source']);
+    });
+
+    it('参考文献にないURLは NG', () => {
+      const html = withSource('出典: 社名「題名(後編)」 https://example.org/b');
+      expect(rules(checkSlideContent(html), 'NG')).toEqual(['source']);
+    });
+
+    it('URLの末尾のスラッシュの違いは同じURLとして扱い、URLの無い注記は対象にしない', () => {
+      expect(checkSlideContent(withSource('出典: 社名「題名(後編)」 https://example.org/a/'))).toEqual([]);
+      expect(checkSlideContent(withSource('本発表での整理'))).toEqual([]);
+    });
+  });
+
+  describe('参考文献の題名の照合(ネットワーク)', () => {
+    const html = deck('<p>本文</p>').replace(
+      '<li><div>出典の例</div></li>',
+      '<li><div>社名「題名 ABC」<div class="ref-meta">https://example.org/a</div></div></li><li><div>社名「別の題名」<div class="ref-meta">https://example.org/b</div></div></li>',
+    );
+
+    it('ページに題名があれば指摘せず、無い・取得できない・HTML以外は WARN にする', async () => {
+      const pages = {
+        'https://example.org/a': { contentType: 'text/html', body: '<html><title>x</title><body>題名ＡＢＣ</body></html>' },
+        'https://example.org/b': { contentType: 'application/pdf', body: '' },
+      };
+      const fetchPage = async (url) => pages[url];
+      expect(await checkSourcesOnline(html, fetchPage)).toMatchObject([{ level: 'WARN', rule: 'source-online', excerpt: 'https://example.org/b' }]);
+
+      pages['https://example.org/a'].body = '<html><body>違う題名</body></html>';
+      const findings = await checkSourcesOnline(html, fetchPage);
+      expect(findings.map((f) => f.excerpt)).toEqual(['題名 ABC', 'https://example.org/b']);
+
+      const failing = async () => { throw new Error('HTTP 404'); };
+      expect((await checkSourcesOnline(html, failing)).map((f) => f.rule)).toEqual(['source-online', 'source-online']);
     });
   });
 

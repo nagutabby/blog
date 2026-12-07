@@ -548,7 +548,8 @@
   .stat-list {
     flex: 1;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr; /* 項目数がそのまま列数になる(2項目なら2列、3項目なら3列) */
     min-height: 0;
   }
 
@@ -645,6 +646,27 @@
   .page-number::before { content: ""; }
 
   /*
+    ページ番号は出典欄の高さ(行数)に左右されないよう、スライド右下に固定する。
+    .slide-footer の align-items: center のままだと、出典欄が複数行になったときに
+    ページ番号が縦方向にずれる。
+  */
+  .page-number {
+    position: absolute;
+    right: 120px;
+    bottom: 96px;
+    line-height: 35px;
+    white-space: nowrap;
+  }
+
+  /* 出典欄: 複数行にしてよい。右端はページ番号の幅だけ空ける */
+  .footnote { flex: 1; padding-right: 200px; }
+
+  /* 出典欄のURL: 途中で折り返さず、収まらなければURLごと次の行へ送る */
+  .src-url { display: inline-block; white-space: nowrap; }
+
+  .footnote a, ol.references a { color: inherit; }
+
+  /*
     上下左右中央に配置したい内容(表紙・高橋メソッド風スライド)専用のラッパー。
     .slide-footer とは別の入れ子(flex:1)にすることで、footerのmargin-top:autoに
     自由空間を奪われず、この中の要素だけが上下左右の中央に来るようにしている。
@@ -689,7 +711,19 @@
   ol.references .ref-meta {
     color: var(--color-text-muted);
     font-size: 26px;
+    overflow-wrap: anywhere; /* 長いURLは途中で折り返す */
   }
+
+  /* 件数が多く1枚に収まらない参考文献は、ol に references--grid を足して2カラムにする */
+  ol.references--grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 48px;
+    font-size: 28px;
+    line-height: 1.25;
+  }
+
+  ol.references--grid .ref-meta { font-size: 24px; }
 
   @media print {
     html, body { background: var(--color-bg); }
@@ -721,12 +755,6 @@
 
   /* このスライドでは表の全列を左寄せにする */
   table.simple-table th:not(:first-child), table.simple-table td:not(:first-child) { text-align: left; }
-  /* 出典欄: URLは1行ずつ折り返し、ページ番号は折り返さない */
-  .footnote { flex: 1; }
-  /* ページ番号は出典欄の高さに依存させず、スライド右下に固定する */
-  .page-number { position: absolute; right: 120px; bottom: 96px; line-height: 35px; white-space: nowrap; }
-  .footnote { padding-right: 200px; }
-  pre.src-url { display: inline-block; font: inherit; margin: 0; white-space: nowrap; color: var(--color-text-muted); }
 </style>
 </head>
 <body>
@@ -766,8 +794,8 @@
       </div>
       <div class="slide-footer">
         <div class="footnote">
-          <div><budoux-ja>出典: JSTQB「Foundation Levelシラバス」をもとに整理</budoux-ja> <pre class="src-url">https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf</pre></div>
-          <div><budoux-ja>ISTQB「ISTQB用語集 日本語版」</budoux-ja> <pre class="src-url">https://glossary.istqb.org/ja_JP/</pre></div>
+          <div><budoux-ja>出典: JSTQB「Foundation Levelシラバス」をもとに整理</budoux-ja> <span class="src-url">https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf</span></div>
+          <div><budoux-ja>ISTQB「ISTQB用語集 日本語版」</budoux-ja> <span class="src-url">https://glossary.istqb.org/ja_JP/</span></div>
         </div>
         <span class="page-number">3 / 17</span>
       </div>
@@ -787,8 +815,8 @@
       </div>
       <div class="slide-footer">
         <div class="footnote">
-          <div><budoux-ja>出典: JSTQB「Foundation Levelシラバス」をもとに整理</budoux-ja> <pre class="src-url">https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf</pre></div>
-          <div><budoux-ja>ISTQB「ISTQB用語集 日本語版」</budoux-ja> <pre class="src-url">https://glossary.istqb.org/ja_JP/</pre></div>
+          <div><budoux-ja>出典: JSTQB「Foundation Levelシラバス」をもとに整理</budoux-ja> <span class="src-url">https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf</span></div>
+          <div><budoux-ja>ISTQB「ISTQB用語集 日本語版」</budoux-ja> <span class="src-url">https://glossary.istqb.org/ja_JP/</span></div>
         </div>
         <span class="page-number">4 / 17</span>
       </div>
@@ -812,7 +840,7 @@
       </table>
       <div class="slide-footer">
         <div class="footnote">
-          <div><budoux-ja>出典: JSTQB「Foundation Levelシラバス」をもとに整理</budoux-ja> <pre class="src-url">https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf</pre></div>
+          <div><budoux-ja>出典: JSTQB「Foundation Levelシラバス」をもとに整理</budoux-ja> <span class="src-url">https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf</span></div>
         </div>
         <span class="page-number">5 / 18</span>
       </div>
@@ -835,7 +863,7 @@
       </div>
       <div class="slide-footer">
         <div class="footnote">
-          <div><budoux-ja>出典: JSTQB「Foundation Levelシラバス」の記述をもとにした説明用の図</budoux-ja> <pre class="src-url">https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf</pre></div>
+          <div><budoux-ja>出典: JSTQB「Foundation Levelシラバス」の記述をもとにした説明用の図</budoux-ja> <span class="src-url">https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf</span></div>
         </div>
         <span class="page-number">0 / 0</span>
       </div>
@@ -872,7 +900,7 @@
       </div>
       <div class="slide-footer">
         <div class="footnote">
-          <div><budoux-ja>出典: JSTQB「Foundation Levelシラバス」の記述から導いた整理</budoux-ja> <pre class="src-url">https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf</pre></div>
+          <div><budoux-ja>出典: JSTQB「Foundation Levelシラバス」の記述から導いた整理</budoux-ja> <span class="src-url">https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf</span></div>
         </div>
         <span class="page-number">6 / 18</span>
       </div>
@@ -906,7 +934,7 @@
       </div>
       <div class="slide-footer">
         <div class="footnote">
-          <div><budoux-ja>出典: JSTQB「Foundation Levelシラバス」1.2.2項、2.1.5項、図は説明用の例</budoux-ja> <pre class="src-url">https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf</pre></div>
+          <div><budoux-ja>出典: JSTQB「Foundation Levelシラバス」1.2.2項、2.1.5項、図は説明用の例</budoux-ja> <span class="src-url">https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf</span></div>
         </div>
         <span class="page-number">7 / 18</span>
       </div>
@@ -983,8 +1011,8 @@
       </div>
       <div class="slide-footer">
         <div class="footnote">
-          <div><budoux-ja>出典: サイボウズ「シフトレフトはどこへ――テスト消化に囚われた私が気づいたこと」</budoux-ja> <pre class="src-url">https://blog.cybozu.io/entry/2025/09/01/080000</pre></div>
-          <div><budoux-ja>サイボウズ「QAもスクラム導入、アジャイルQAとしての取り組み」</budoux-ja> <pre class="src-url">https://blog.cybozu.io/entry/2018/03/08/080000</pre></div>
+          <div><budoux-ja>出典: サイボウズ「シフトレフトはどこへ――テスト消化に囚われた私が気づいたこと」</budoux-ja> <span class="src-url">https://blog.cybozu.io/entry/2025/09/01/080000</span></div>
+          <div><budoux-ja>サイボウズ「QAもスクラム導入、アジャイルQAとしての取り組み」</budoux-ja> <span class="src-url">https://blog.cybozu.io/entry/2018/03/08/080000</span></div>
         </div>
         <span class="page-number">9 / 18</span>
       </div>
@@ -1019,7 +1047,7 @@
       </div>
       <div class="slide-footer">
         <div class="footnote">
-          <div><budoux-ja>出典: メルペイ「メルペイQAメンバーが明かした「全員品質」のリアルと本音」</budoux-ja> <pre class="src-url">https://engineering.mercari.com/blog/entry/20211109-99b2098e05/</pre></div>
+          <div><budoux-ja>出典: メルペイ「メルペイQAメンバーが明かした「全員品質」のリアルと本音」</budoux-ja> <span class="src-url">https://engineering.mercari.com/blog/entry/20211109-99b2098e05/</span></div>
         </div>
         <span class="page-number">10 / 18</span>
       </div>
@@ -1051,7 +1079,7 @@
       </div>
       <div class="slide-footer">
         <div class="footnote">
-          <div><budoux-ja>出典: メルペイ「メルペイQAメンバーが明かした「全員品質」のリアルと本音」</budoux-ja> <pre class="src-url">https://engineering.mercari.com/blog/entry/20211109-99b2098e05/</pre></div>
+          <div><budoux-ja>出典: メルペイ「メルペイQAメンバーが明かした「全員品質」のリアルと本音」</budoux-ja> <span class="src-url">https://engineering.mercari.com/blog/entry/20211109-99b2098e05/</span></div>
         </div>
         <span class="page-number">0 / 0</span>
       </div>
@@ -1099,7 +1127,7 @@
       </div>
       <div class="slide-footer">
         <div class="footnote">
-          <div><budoux-ja>出典: メルペイ「【書き起こし】QA自動化チームの立ち上げとテスト自動化の現状」</budoux-ja> <pre class="src-url">https://engineering.mercari.com/blog/entry/20221018-mtf2022-day3-3/</pre></div>
+          <div><budoux-ja>出典: メルペイ「【書き起こし】QA自動化チームの立ち上げとテスト自動化の現状」</budoux-ja> <span class="src-url">https://engineering.mercari.com/blog/entry/20221018-mtf2022-day3-3/</span></div>
         </div>
         <span class="page-number">11 / 18</span>
       </div>
@@ -1120,7 +1148,7 @@
       </div>
       <div class="slide-footer">
         <div class="footnote">
-          <div><budoux-ja>出典: MonotaRO「QA・品質保証の仮説検証・価値探索を行い、QA領域の組織を立ち上げる過程の話」</budoux-ja> <pre class="src-url">https://tech-blog.monotaro.com/entry/2025/03/13/090000</pre></div>
+          <div><budoux-ja>出典: MonotaRO「QA・品質保証の仮説検証・価値探索を行い、QA領域の組織を立ち上げる過程の話」</budoux-ja> <span class="src-url">https://tech-blog.monotaro.com/entry/2025/03/13/090000</span></div>
         </div>
         <span class="page-number">12 / 18</span>
       </div>
@@ -1150,8 +1178,8 @@
       </div>
       <div class="slide-footer">
         <div class="footnote" data-keep-space>
-          <div><budoux-ja>出典: スマートバンク「Xcode 27, Swift 6.4 対応を行いました」</budoux-ja> <pre class="src-url">https://blog.smartbank.co.jp/entry/xcode27</pre></div>
-          <div><budoux-ja>スマートバンク「100人の壁を乗り越える “委員会制度” へのチャレンジ」</budoux-ja> <pre class="src-url">https://blog.smartbank.co.jp/entry/2025/07/02/committee-system-introduction</pre></div>
+          <div><budoux-ja>出典: スマートバンク「Xcode 27, Swift 6.4 対応を行いました」</budoux-ja> <span class="src-url">https://blog.smartbank.co.jp/entry/xcode27</span></div>
+          <div><budoux-ja>スマートバンク「100人の壁を乗り越える “委員会制度” へのチャレンジ」</budoux-ja> <span class="src-url">https://blog.smartbank.co.jp/entry/2025/07/02/committee-system-introduction</span></div>
         </div>
         <span class="page-number">13 / 18</span>
       </div>
@@ -1168,7 +1196,7 @@
       </div>
       <div class="slide-footer">
         <div class="footnote" data-keep-space>
-          <div><budoux-ja>出典: スマートバンク「100人の壁を乗り越える “委員会制度” へのチャレンジ」</budoux-ja> <pre class="src-url">https://blog.smartbank.co.jp/entry/2025/07/02/committee-system-introduction</pre></div>
+          <div><budoux-ja>出典: スマートバンク「100人の壁を乗り越える “委員会制度” へのチャレンジ」</budoux-ja> <span class="src-url">https://blog.smartbank.co.jp/entry/2025/07/02/committee-system-introduction</span></div>
         </div>
         <span class="page-number">0 / 0</span>
       </div>
@@ -1190,8 +1218,8 @@
       </div>
       <div class="slide-footer">
         <div class="footnote">
-          <div><budoux-ja>出典: LINEヤフー「AIはQAを代替していない、むしろその可能性を拡張している」</budoux-ja> <pre class="src-url">https://techblog.lycorp.co.jp/ja/20260609a</pre></div>
-          <div><budoux-ja>LINEヤフー「LINEヤフーのQAエンジニアが生成AIを利用して品質管理の生産性を向上させる方法」</budoux-ja> <pre class="src-url">https://techblog.lycorp.co.jp/ja/20240919a</pre></div>
+          <div><budoux-ja>出典: LINEヤフー「AIはQAを代替していない、むしろその可能性を拡張している」</budoux-ja> <span class="src-url">https://techblog.lycorp.co.jp/ja/20260609a</span></div>
+          <div><budoux-ja>LINEヤフー「LINEヤフーのQAエンジニアが生成AIを利用して品質管理の生産性を向上させる方法」</budoux-ja> <span class="src-url">https://techblog.lycorp.co.jp/ja/20240919a</span></div>
         </div>
         <span class="page-number">0 / 0</span>
       </div>
@@ -1222,8 +1250,8 @@
       </div>
       <div class="slide-footer">
         <div class="footnote">
-          <div><budoux-ja>出典: LINEヤフー「AIはQAを代替していない、むしろその可能性を拡張している」</budoux-ja> <pre class="src-url">https://techblog.lycorp.co.jp/ja/20260609a</pre></div>
-          <div><budoux-ja>LINEヤフー「LINEヤフーのQAエンジニアが生成AIを利用して品質管理の生産性を向上させる方法」</budoux-ja> <pre class="src-url">https://techblog.lycorp.co.jp/ja/20240919a</pre></div>
+          <div><budoux-ja>出典: LINEヤフー「AIはQAを代替していない、むしろその可能性を拡張している」</budoux-ja> <span class="src-url">https://techblog.lycorp.co.jp/ja/20260609a</span></div>
+          <div><budoux-ja>LINEヤフー「LINEヤフーのQAエンジニアが生成AIを利用して品質管理の生産性を向上させる方法」</budoux-ja> <span class="src-url">https://techblog.lycorp.co.jp/ja/20240919a</span></div>
         </div>
         <span class="page-number">14 / 18</span>
       </div>
@@ -1233,71 +1261,71 @@
   <section class="slide">
     <div class="slide-inner cols-1">
       <h2><budoux-ja>参考文献</budoux-ja></h2>
-      <ol class="references" style="display:grid;grid-template-columns:1fr 1fr;gap:10px 48px;font-size:28px;line-height:1.25;">
+      <ol class="references references--grid">
         <li>
           <div>
             <budoux-ja data-keep-space>JSTQB「テスト技術者資格制度 Foundation Level シラバス Version 2023V4.0.J02」</budoux-ja>
-            <div class="ref-meta" style="font-size:24px;"><pre class="src-url" style="white-space:normal;overflow-wrap:anywhere;display:block;line-height:1.25;">https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf</pre></div>
+            <div class="ref-meta">https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf</div>
           </div>
         </li>
         <li>
           <div>
             <budoux-ja>ISTQB「ISTQB用語集 日本語版」</budoux-ja>
-            <div class="ref-meta" style="font-size:24px;"><pre class="src-url" style="white-space:normal;overflow-wrap:anywhere;display:block;line-height:1.25;">https://glossary.istqb.org/ja_JP/</pre></div>
+            <div class="ref-meta">https://glossary.istqb.org/ja_JP/</div>
           </div>
         </li>
         <li>
           <div>
             <budoux-ja>サイボウズ「シフトレフトはどこへ――テスト消化に囚われた私が気づいたこと」</budoux-ja>
-            <div class="ref-meta" style="font-size:24px;"><pre class="src-url" style="white-space:normal;overflow-wrap:anywhere;display:block;line-height:1.25;">https://blog.cybozu.io/entry/2025/09/01/080000</pre></div>
+            <div class="ref-meta">https://blog.cybozu.io/entry/2025/09/01/080000</div>
           </div>
         </li>
         <li>
           <div>
             <budoux-ja>サイボウズ「QAもスクラム導入、アジャイルQAとしての取り組み」</budoux-ja>
-            <div class="ref-meta" style="font-size:24px;"><pre class="src-url" style="white-space:normal;overflow-wrap:anywhere;display:block;line-height:1.25;">https://blog.cybozu.io/entry/2018/03/08/080000</pre></div>
+            <div class="ref-meta">https://blog.cybozu.io/entry/2018/03/08/080000</div>
           </div>
         </li>
         <li>
           <div>
             <budoux-ja>MonotaRO「QA・品質保証の仮説検証・価値探索を行い、QA領域の組織を立ち上げる過程の話」</budoux-ja>
-            <div class="ref-meta" style="font-size:24px;"><pre class="src-url" style="white-space:normal;overflow-wrap:anywhere;display:block;line-height:1.25;">https://tech-blog.monotaro.com/entry/2025/03/13/090000</pre></div>
+            <div class="ref-meta">https://tech-blog.monotaro.com/entry/2025/03/13/090000</div>
           </div>
         </li>
         <li>
           <div>
             <budoux-ja data-keep-space>スマートバンク「Xcode 27, Swift 6.4 対応を行いました」</budoux-ja>
-            <div class="ref-meta" style="font-size:24px;"><pre class="src-url" style="white-space:normal;overflow-wrap:anywhere;display:block;line-height:1.25;">https://blog.smartbank.co.jp/entry/xcode27</pre></div>
+            <div class="ref-meta">https://blog.smartbank.co.jp/entry/xcode27</div>
           </div>
         </li>
         <li>
           <div>
             <budoux-ja data-keep-space>スマートバンク「100人の壁を乗り越える “委員会制度” へのチャレンジ」</budoux-ja>
-            <div class="ref-meta" style="font-size:24px;"><pre class="src-url" style="white-space:normal;overflow-wrap:anywhere;display:block;line-height:1.25;">https://blog.smartbank.co.jp/entry/2025/07/02/committee-system-introduction</pre></div>
+            <div class="ref-meta">https://blog.smartbank.co.jp/entry/2025/07/02/committee-system-introduction</div>
           </div>
         </li>
         <li>
           <div>
             <budoux-ja>メルペイ「メルペイQAメンバーが明かした「全員品質」のリアルと本音」</budoux-ja>
-            <div class="ref-meta" style="font-size:24px;"><pre class="src-url" style="white-space:normal;overflow-wrap:anywhere;display:block;line-height:1.25;">https://engineering.mercari.com/blog/entry/20211109-99b2098e05/</pre></div>
+            <div class="ref-meta">https://engineering.mercari.com/blog/entry/20211109-99b2098e05/</div>
           </div>
         </li>
         <li>
           <div>
             <budoux-ja>LINEヤフー「AIはQAを代替していない、むしろその可能性を拡張している」</budoux-ja>
-            <div class="ref-meta" style="font-size:24px;"><pre class="src-url" style="white-space:normal;overflow-wrap:anywhere;display:block;line-height:1.25;">https://techblog.lycorp.co.jp/ja/20260609a</pre></div>
+            <div class="ref-meta">https://techblog.lycorp.co.jp/ja/20260609a</div>
           </div>
         </li>
         <li>
           <div>
             <budoux-ja>LINEヤフー「LINEヤフーのQAエンジニアが生成AIを利用して品質管理の生産性を向上させる方法」</budoux-ja>
-            <div class="ref-meta" style="font-size:24px;"><pre class="src-url" style="white-space:normal;overflow-wrap:anywhere;display:block;line-height:1.25;">https://techblog.lycorp.co.jp/ja/20240919a</pre></div>
+            <div class="ref-meta">https://techblog.lycorp.co.jp/ja/20240919a</div>
           </div>
         </li>
         <li>
           <div>
             <budoux-ja>メルペイ「【書き起こし】QA自動化チームの立ち上げとテスト自動化の現状」</budoux-ja>
-            <div class="ref-meta" style="font-size:24px;"><pre class="src-url" style="white-space:normal;overflow-wrap:anywhere;display:block;line-height:1.25;">https://engineering.mercari.com/blog/entry/20221018-mtf2022-day3-3/</pre></div>
+            <div class="ref-meta">https://engineering.mercari.com/blog/entry/20221018-mtf2022-day3-3/</div>
           </div>
         </li>
       </ol>

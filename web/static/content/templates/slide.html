@@ -548,7 +548,8 @@
   .stat-list {
     flex: 1;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr; /* 項目数がそのまま列数になる(2項目なら2列、3項目なら3列) */
     min-height: 0;
   }
 
@@ -645,6 +646,27 @@
   .page-number::before { content: ""; }
 
   /*
+    ページ番号は出典欄の高さ(行数)に左右されないよう、スライド右下に固定する。
+    .slide-footer の align-items: center のままだと、出典欄が複数行になったときに
+    ページ番号が縦方向にずれる。
+  */
+  .page-number {
+    position: absolute;
+    right: 120px;
+    bottom: 96px;
+    line-height: 35px;
+    white-space: nowrap;
+  }
+
+  /* 出典欄: 複数行にしてよい。右端はページ番号の幅だけ空ける */
+  .footnote { flex: 1; padding-right: 200px; }
+
+  /* 出典欄のURL: 途中で折り返さず、収まらなければURLごと次の行へ送る */
+  .src-url { display: inline-block; white-space: nowrap; }
+
+  .footnote a, ol.references a { color: inherit; }
+
+  /*
     上下左右中央に配置したい内容(表紙・高橋メソッド風スライド)専用のラッパー。
     .slide-footer とは別の入れ子(flex:1)にすることで、footerのmargin-top:autoに
     自由空間を奪われず、この中の要素だけが上下左右の中央に来るようにしている。
@@ -689,7 +711,19 @@
   ol.references .ref-meta {
     color: var(--color-text-muted);
     font-size: 26px;
+    overflow-wrap: anywhere; /* 長いURLは途中で折り返す */
   }
+
+  /* 件数が多く1枚に収まらない参考文献は、ol に references--grid を足して2カラムにする */
+  ol.references--grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 48px;
+    font-size: 28px;
+    line-height: 1.25;
+  }
+
+  ol.references--grid .ref-meta { font-size: 24px; }
 
   @media print {
     html, body { background: var(--color-bg); }

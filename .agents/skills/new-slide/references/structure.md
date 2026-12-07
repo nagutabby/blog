@@ -36,6 +36,7 @@
 | 表紙が1枚目、参考文献が最終ページ、`<title>` と表紙の `h1` が一致 | `structure` | NG |
 | 高橋メソッド風は2枚まで、通常スライドに `h2` がある | `structure` | NG |
 | テンプレートの文言が残っていない | `placeholder` | NG |
+| 出典欄・参考文献に `<pre>` を使わない | `source-format` | NG |
 | 本文が長い、箇条書き・表が多い | `density` | WARN |
 | 本文のファイルパス・識別子、長いコード、コード例のスライドが多い | `specificity` | WARN |
 | 同じ形式が3枚以上続く | `rhythm` | WARN |

@@ -107,6 +107,20 @@ async function main() {
       return found;
     }, GAP_TOLERANCE_PX);
 
+    // グリッドの列数が項目数より多いと、空の列ができて配置が左右にずれる
+    const emptyColumns = await page.evaluate(() => {
+      const found = [];
+      Array.from(document.querySelectorAll('.slide')).forEach((slide, i) => {
+        for (const grid of slide.querySelectorAll('.stat-list, .compare, .card-grid')) {
+          const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
+          if (columns > grid.children.length) {
+            found.push({ index: i + 1, name: grid.className, columns, items: grid.children.length });
+          }
+        }
+      });
+      return found;
+    });
+
     // 項目ごとの最小フォントサイズ(slide-font-rules.mjs)を、計算済みのfont-sizeで検査する
     const fontViolations = await page.evaluate((rules) => {
       const found = [];
@@ -179,6 +193,14 @@ async function main() {
       console.error('NG: 表が左右中央に配置されていません:');
       for (const t of tableOffCenter) {
         console.error(`  - ${t.index}枚目: 左の余白 ${t.left}px / 右の余白 ${t.right}px`);
+      }
+      hasError = true;
+    }
+
+    if (emptyColumns.length > 0) {
+      console.error('NG: グリッドの列数が項目数より多く、空の列があります:');
+      for (const g of emptyColumns) {
+        console.error(`  - ${g.index}枚目 .${g.name}: 列${g.columns} / 項目${g.items}`);
       }
       hasError = true;
     }

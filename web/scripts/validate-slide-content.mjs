@@ -15,6 +15,8 @@
 //     日付・句点・構成などは意味を変えるため自動修正せず、NG/WARNとして報告するだけにする。
 //
 // <pre>(コード例)・<script>・<style> の中身は検証対象外。コード中の日付や空白は自由に書ける。
+// ただし出典欄(.footnote)と参考文献(ol.references)の<pre>は検査の回避になるためNG。
+// URL(http(s)://で始まる文字列)は、日付・0埋めなどの表記検査から除く。
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -26,6 +28,10 @@ import { checkSlideMetadata } from './validate-slide-metadata.mjs';
 const JA = '\\u3040-\\u309f\\u30a0-\\u30fa\\u30fc-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff\\u3005\\u3006';
 const SPACE_AFTER_ASCII = new RegExp(`([A-Za-z0-9%)\\]}])[ \\u00a0]+([${JA}])`, 'u');
 const SPACE_BEFORE_ASCII = new RegExp(`([${JA}])[ \\u00a0]+([A-Za-z0-9(\\[])`, 'u');
+
+// URL(ASCII印字文字の連続)。出典・参考文献のURLは書き換えられないため、表記の検査から除く
+const URL_PATTERN = /https?:\/\/[\x21-\x7e]+/g;
+const stripUrls = (line) => line.replace(URL_PATTERN, '').trim();
 
 const ISO_DATE = /(?<![\d.])\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?![\d])/;
 // 先頭が0の2桁以上の数字(01, 02, 05日など)。小数(0.5)・桁区切り(3,000)・バージョン(1.02)・時刻の分(9:05)・ハイフン区切り・英字直後は対象外
@@ -224,12 +230,17 @@ export function checkSlideContent(html) {
   // ---- 表記(全文: 見出し・本文・注記・参考文献) ----
   slides.forEach((slide, i) => {
     const n = i + 1;
-    const lines = collectLines(slide);
+    const lines = collectLines(slide).map(stripUrls).filter(Boolean);
+
+    // 出典欄・参考文献は<pre>で包んで検査を回避しない。URLは上の除外で検査対象から外れる
+    if (slide.querySelector('.footnote pre, ol.references pre')) {
+      add('NG', n, 'source-format', '出典欄・参考文献に<pre>を使わない。URLは<span class="src-url">か通常のテキストで書く');
+    }
 
     // ユーザーが指定した表記など、意図的に空白を残す要素(data-keep-space)は空白の検査から外す
     const spaceTarget = slide.cloneNode(true);
     spaceTarget.querySelectorAll('[data-keep-space]').forEach((el) => el.remove());
-    for (const line of collectLines(spaceTarget)) {
+    for (const line of collectLines(spaceTarget).map(stripUrls)) {
       for (const match of line.matchAll(new RegExp(SPACE_AFTER_ASCII.source, 'gu'))) {
         add('NG', n, 'space', '半角英数字と日本語の間に半角スペースを入れない', excerpt(line, match.index, match[0].length));
       }
@@ -241,7 +252,7 @@ export function checkSlideContent(html) {
     // 問題文など、句点を例外的に許可する要素(data-allow-period)は句点の検査から外す
     const periodTarget = slide.cloneNode(true);
     periodTarget.querySelectorAll('[data-allow-period]').forEach((el) => el.remove());
-    const periodLines = new Set(collectLines(periodTarget));
+    const periodLines = new Set(collectLines(periodTarget).map(stripUrls));
 
     for (const line of lines) {
       const date = ISO_DATE.exec(line);

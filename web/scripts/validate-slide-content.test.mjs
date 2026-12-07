@@ -89,6 +89,32 @@ describe('checkSlideContent', () => {
     });
   });
 
+  describe('出典・参考文献のURL', () => {
+    const withFootnote = (inner) => deck('<p>本文</p>').replace('<span class="footnote"></span>', `<span class="footnote">${inner}</span>`);
+
+    it('URLに含まれる日付風の文字列は検出しない', () => {
+      const html = withFootnote('出典: 技術ブログ <span class="src-url">https://example.org/entry/2025/09/01/080000</span>');
+      expect(checkSlideContent(html)).toEqual([]);
+    });
+
+    it('URLの外の日付は検出する', () => {
+      const html = withFootnote('出典: 2025/09/01の記事 <span class="src-url">https://example.org/a</span>');
+      expect(rules(checkSlideContent(html), 'NG')).toEqual(['date']);
+    });
+
+    it('URLの直後に日本語が続いても、日本語側は検査する', () => {
+      const html = withFootnote('出典: https://example.org/aを参照した。');
+      expect(rules(checkSlideContent(html), 'NG')).toEqual(['period']);
+    });
+
+    it('出典欄と参考文献の<pre>は検査の回避になるためNG', () => {
+      const footnote = withFootnote('出典: <pre class="src-url">https://example.org/a</pre>');
+      expect(rules(checkSlideContent(footnote), 'NG')).toEqual(['source-format']);
+      const references = deck('<p>本文</p>').replace('<li><div>出典の例</div></li>', '<li><div><pre>https://example.org/a</pre></div></li>');
+      expect(rules(checkSlideContent(references), 'NG')).toEqual(['source-format']);
+    });
+  });
+
   describe('AI特有の表現(WARN)', () => {
     it.each(['革新的な手法', '品質が重要だ', '3つのポイント', '速いだけでなく安い', '評価は◎', '公開！'])('%s を検出する', (text) => {
       const findings = checkSlideContent(deck(`<p>${text}</p>`));

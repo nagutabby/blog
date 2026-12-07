@@ -1,6 +1,6 @@
 ---
 name: new-article
-description: このブログの記事を新規作成するときに使う。タイトル・ID・絵文字を決め、本文が空のMarkdownを作る。
+description: このブログの記事を新規作成するときに使う。タイトル・ID・絵文字を決め、本文が空のMarkdownを作る。スライドは作れない(スライドは new-slide を使う)。
 ---
 
 # 記事の新規作成

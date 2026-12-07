@@ -30,7 +30,12 @@ for (const file of outputFiles) {
   files.add(route);
 }
 const precacheFiles = [...files].sort();
-const version = createHash('sha256').update(precacheFiles.join('\n')).digest('hex').slice(0, 12);
+// パスだけでは本文の更新を検出できず、Service Worker が更新されず古いキャッシュが残る
+const hash = createHash('sha256');
+for (const file of [...outputFiles].sort()) {
+  hash.update(file).update('\0').update(await fs.readFile(path.join(outputDir, file)));
+}
+const version = hash.digest('hex').slice(0, 12);
 const precache = JSON.stringify(precacheFiles);
 const source = `
 const CACHE = 'cache-${version}';
@@ -38,7 +43,7 @@ const VERSION = '${version}';
 const PRECACHE = ${precache};
 const STATIC_ASSETS = new Set(PRECACHE);
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => Promise.all(PRECACHE.map((url) => cache.add(new Request(url, { cache: 'reload' }))))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys().then(async (keys) => {

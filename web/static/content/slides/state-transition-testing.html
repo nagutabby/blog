@@ -775,7 +775,7 @@
             <div class="minimal-num">1</div>
             <div class="minimal-content">
               <h3 class="minimal-title"><budoux-ja>前半: 概念</budoux-ja></h3>
-              <p class="minimal-desc"><budoux-ja>状態遷移図、状態表、カバレッジ基準を、例題で理解する</budoux-ja></p>
+              <p class="minimal-desc"><budoux-ja>状態遷移図、状態遷移表、カバレッジ基準を、例題で理解する</budoux-ja></p>
             </div>
           </div>
           <div class="minimal-item accent">
@@ -1009,10 +1009,10 @@
 
   <section class="slide">
     <div class="slide-inner cols-1">
-      <h2><budoux-ja>状態表と無効な遷移</budoux-ja></h2>
+      <h2><budoux-ja>状態遷移表と無効な遷移</budoux-ja></h2>
       <p class="lead"><budoux-ja>行は状態、列はイベント、セルは遷移を表す</budoux-ja></p>
       <table class="simple-table">
-        <caption><budoux-ja>スマートロックの状態表、空のセルは無効な遷移</budoux-ja></caption>
+        <caption><budoux-ja>スマートロックの状態遷移表、空のセルは無効な遷移</budoux-ja></caption>
         <thead>
           <tr><th><budoux-ja>状態</budoux-ja></th><th><budoux-ja>正しいPIN</budoux-ja></th><th><budoux-ja>誤PIN[3回目]</budoux-ja></th><th><budoux-ja>施錠ボタン</budoux-ja></th><th><budoux-ja>管理者解除</budoux-ja></th></tr>
         </thead>
@@ -1032,7 +1032,7 @@
 
   <section class="slide">
     <div class="slide-inner">
-      <h2><budoux-ja>状態遷移図と状態表の違い</budoux-ja></h2>
+      <h2><budoux-ja>状態遷移図と状態遷移表の違い</budoux-ja></h2>
       <div class="compare">
         <div class="compare-item">
           <div class="compare-label"><span><budoux-ja>状態遷移図</budoux-ja></span></div>
@@ -1042,7 +1042,7 @@
           </ul>
         </div>
         <div class="compare-item">
-          <div class="compare-label"><span><budoux-ja>状態表</budoux-ja></span></div>
+          <div class="compare-label"><span><budoux-ja>状態遷移表</budoux-ja></span></div>
           <ul class="bullets">
             <li><budoux-ja>行が状態、列がイベントで、ガード条件があれば併記する</budoux-ja></li>
             <li><budoux-ja>セルにターゲット状態、ガード条件、アクションを書く</budoux-ja></li>
@@ -1151,7 +1151,7 @@
           <span class="stat-number">12</span>
           <h3><budoux-ja>全遷移カバレッジ</budoux-ja></h3>
           <ul class="bullets">
-            <li><budoux-ja>アイテムは状態表のすべての遷移で、例題の総数は有効4と無効8の計12</budoux-ja></li>
+            <li><budoux-ja>アイテムは状態遷移表のすべての遷移で、例題の総数は有効4と無効8の計12</budoux-ja></li>
           </ul>
         </div>
       </div>
@@ -1241,7 +1241,7 @@
   <section class="slide">
     <div class="slide-inner cols-1">
       <h2><budoux-ja>全遷移カバレッジと無効な遷移</budoux-ja></h2>
-      <p class="lead"><budoux-ja>例題の状態表は12遷移で、有効が4本、無効が8本</budoux-ja></p>
+      <p class="lead"><budoux-ja>例題の状態遷移表は12遷移で、有効が4本、無効が8本</budoux-ja></p>
       <div class="split-stack">
         <div class="split-pane warn">
           <span class="split-tag"><budoux-ja>避ける</budoux-ja></span>
@@ -1325,7 +1325,7 @@
       <div class="flow-diagram">
         <div class="flow-chain">
           <span class="node accent">状態を列挙</span><span class="arrow">→</span>
-          <span class="node accent">状態表を作る</span><span class="arrow">→</span>
+          <span class="node accent">状態遷移表を作る</span><span class="arrow">→</span>
           <span class="node accent">カバレッジ基準を選ぶ</span><span class="arrow">→</span>
           <span class="node accent">イベントを並べる</span>
         </div>
@@ -1469,8 +1469,8 @@
 
   <section class="slide">
     <div class="slide-inner cols-1">
-      <h2><budoux-ja>K1の第2問: 状態表の構造</budoux-ja></h2>
-      <p class="lead"><budoux-ja>状態表の構造として正しいものはどれか</budoux-ja></p>
+      <h2><budoux-ja>K1の第2問: 状態遷移表の構造</budoux-ja></h2>
+      <p class="lead"><budoux-ja>状態遷移表の構造として正しいものはどれか</budoux-ja></p>
       <ol class="bullets">
         <li><budoux-ja>A. 行が条件とアクション、列が判定のルールで、セルに真偽を書く</budoux-ja></li>
         <li><budoux-ja>B. 行がイベント、列が状態で、セルにテストケースを書く</budoux-ja></li>
@@ -1540,7 +1540,7 @@
           <span class="split-tag"><budoux-ja>解説</budoux-ja></span>
           <ul class="bullets">
             <li><budoux-ja>Aは逆で、全状態100%でも未実行の遷移が残りうる</budoux-ja></li>
-            <li><budoux-ja>Bは状態表の特徴で、状態遷移図は有効な遷移だけを示す</budoux-ja></li>
+            <li><budoux-ja>Bは状態遷移表の特徴で、状態遷移図は有効な遷移だけを示す</budoux-ja></li>
             <li><budoux-ja>Cは誤りで、無効な遷移は1つのテストケースに1つだけ入れる</budoux-ja></li>
           </ul>
         </div>
@@ -1776,8 +1776,8 @@
           <div class="minimal-item accent">
             <div class="minimal-num">1</div>
             <div class="minimal-content">
-              <h3 class="minimal-title"><budoux-ja>状態表で無効な遷移まで洗い出す</budoux-ja></h3>
-              <p class="minimal-desc"><budoux-ja>状態遷移図に描かれない無効な遷移は、状態表の空のセルが示す</budoux-ja></p>
+              <h3 class="minimal-title"><budoux-ja>状態遷移表で無効な遷移まで洗い出す</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>状態遷移図に描かれない無効な遷移は、状態遷移表の空のセルが示す</budoux-ja></p>
             </div>
           </div>
           <div class="minimal-item accent">

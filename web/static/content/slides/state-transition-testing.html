@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<!--
+  スライドテンプレート
+
+  想定用途:
+  - このHTMLを web/static/content/slides/<id>.html として配置する。
+  - 1スライド = 1つの .slide 要素 = 印刷1ページ = 1920x1080px。
+  - .slide の直下は .cols-1(1カラム)または .cols-2(2カラム)を選ぶ。
+  - 画像は <img> (写真・図表など実ファイルを差し替える用途)と <svg> (アイコン・装飾などコード側で完結する図形)を使い分ける。
+    <img>のsrcは現状すべてサンプルのSVG(data:image/svg+xml、外部ファイル無し)をプレースホルダーとして
+    埋め込んでいる。実際のスライド作成時は実写真・実図表のファイルパスに差し替える。
+  - figure img は object-fit: contain(cover にしない)。理由: 配置先(1カラムの横長figureと
+    2カラムの縦長figureなど)でコンテナの縦横比がまちまちなため、cover だと画像側の縦横比次第で
+    上下・左右が見切れることがある。containなら常に画像全体が収まる。border/backgroundも持たせない
+    (画像自体を囲う枠・地色を作らない方針、これも「カード」を避ける設計方針の一部)。
+    自作のプレースホルダーSVGを描くときは、画像全体を覆う背景矩形(fill="...")を入れない
+    (containで余白が出ても透過なのでスライド本体の背景と自然に馴染む)。
+  - キャプションの位置: 表(table.simple-table)は<caption>を上(caption-side: top)、
+    図(figure)は<figcaption>を下(img直後に記述するだけでよい)に配置する。この位置関係は固定。
+  - 1枚目は表紙(タイトルを含む)、最終ページは参考文献であること。
+  - ここに書かれている見出し・本文・参考文献はすべてプレースホルダーなので、実際のスライド作成時に差し替える。
+  - デザイン方針: 背景は単色(パターン・グラデーションなし)、
+    強調はテキスト・番号・アクセントカラー(--color-accent/--color-accent-2)のみで最小限に装飾する。
+    原則として枠線・背景色・角丸・影で囲う「カード」型のUIは使わない(AI生成コンテンツによくある
+    表現のため)。区切りは罫線(border)のみで行うのが基本。
+    例外として、3〜4個の並列項目を一覧化したいスライド(例: 課題の一覧、まとめ)に限り、
+    `.card-grid`/`.card`(+`.card--warn`/`.card--accent`修飾子)のフラットなカードUIを使ってよい。
+    影(box-shadow)は付けない・グラデーションも使わない・1スライド1箇所程度に留める
+    (多用すると単調な「AIスライド感」が強まるため、フロー図・比較・まとめ表など他の表現で
+    済む場合はそちらを優先する)。
+  - .slide--impact は高橋メソッド(高橋征義氏が考案した、巨大な文字数文字〜1行だけで
+    構成するプレゼン手法)風の強調スライド。図・画像・装飾は入れず、聴衆の注意を引きたい
+    一言や話の転換点にのみ使う。多用すると効果が薄れるため、ここぞという箇所に絞ること。
+  - 日本語の見出し・本文はすべて <budoux-ja> で囲み、文節単位の自然な位置で改行する
+    (BudouX、全ブラウザ対応)。コード例(.code-block)は対象外。
+    本体は vendor/budoux-ja.min.js としてリポジトリ内に配置済み(CDNは使わない、オフラインのPDF化環境でも動作する)。
+    バージョンを上げる場合は https://cdn.jsdelivr.net/npm/budoux@<version>/bundle/budoux-ja.min.js から
+    再取得してこのファイルを置き換える。
+  - 概念図・フロー図・簡単なチャートは、**HTML/CSS(flexbox)で直接組む**のが第一選択。
+    `.flow-diagram`/`.flow-chain`/`.flow-compare`/`.flow-converge`/`.bar-chart` を使うと、
+    本文(lead/bullets)と全く同じフォント・配色・文字サイズで図が組め、外部画像やJSレンダリングに
+    依存しない(このテンプレート内の各コンポーネントのCSSコメントと使用例スライドを参照)。
+    ノードの色は `.muted`(過去の型・停滞・前提)/`.accent`(経験主義・適応・成功)/
+    `.warn`(壁・警告・違和感)の3トーンで統一する。
+    自作の幾何学図形SVG(「それっぽいが意味の伝わらない図」になりがち)や、外部レンダリング
+    サービスへの依存(文字が小さくなる、配色がテーマと合わない、オフラインで表示されない等の
+    問題が過去に発生した)は避ける。HTML/CSSで表現しきれないほど複雑な図が必要な場合は、
+    図を簡略化するか内容を複数スライドに分割する(外部サービスへのフォールバックは用意しない)。
+    単なる装飾アイコン(人物・鍵・虫眼鏡など、関係性を持たない単一概念)は図自体を入れない
+    選択肢を優先する(分量・改行の目安の項を参照)。
+  - 矢印(`.arrow`/`.step-arrow`等)には意味的な色を付けない。常にmutedグレーで
+    統一し、色分けが必要な場合はnode/テキスト側の`.accent`/`.warn`で表現する(矢印まで色分けすると
+    煩雑になり、かえって読み取りにくくなった経緯がある)。
+  - 実データのスクリーンショット(Slack・チャットツール・Notion等)を貼る前に、`.chat-thread`
+    (発言と本音のギャップ)や`.sticky-board`(付箋ボードの再現)で要点だけ再構成できないか検討する。
+    実画像は詳細情報がノイズになったり、写り込んだ社内の固有名詞・実名・実データが社外公開前の
+    レビューで指摘され差し替えになりやすい。使う場合も、個人名は必ず加工して不可読にする。
+  - `.card-grid`(カード)や`.compare`(2カラム対比)が単調に感じる場合、`.minimal-list`(罫線区切りの
+    番号リスト)や`.split-stack`(上下分割)への置き換えも検討する。
+    いずれも「カードを避ける」という基本方針の範囲内の代替案であり、新たな例外を作るものではない。
+  - 日本語フォントはNoto Sans JPを自前で同梱する(推奨)。Hiragino/Yu GothicはOS依存のため、
+    ヘッドレスChromeでのPDF化環境によっては日本語が表示されないリスクがある。完成後にSKILL.mdの
+    「日本語フォントの同梱」の手順でサブセット化し、vendor/に配置する。
+  - `.slide-inner`/`.cols-1`/`.cols-2`直下の要素間の間隔は、それぞれの`gap`に一本化されている。
+    見出し(h2)に限らず、直下のどの子要素にも`style="margin: ...px 0;"`のようなインライン余白を
+    追加しない(gapと二重に加算され、スライドごとに間隔がずれる不具合の原因になる)。
+    `web/scripts/validate-slide-layout.mjs`がこの間隔の統一性を検証する。
+-->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>状態遷移テスト入門</title>
+<!-- 発表日と絵文字は必須(スライド一覧のカード・詳細ヘッダー・OGP画像に使われる)。空のまま・プレースホルダーのままだと
+     `node web/scripts/validate-slide-metadata.mjs <このHTML>` がNGにする。
+     date : 発表日(YYYY-MM-DD)。実在する日付にする。
+     emoji: 内容に合う絵文字を1つ。Fluent Emoji Flatで表示できるものだけ使える(検証スクリプトが確認する)。 -->
+<meta name="date" content="2026-12-11">
+<meta name="emoji" content="🔀">
+<script src="vendor/budoux-ja.min.js"></script>
+<style>
+  /* Noto Sans JPの自前同梱(推奨)。CDN不使用、オフラインのPDF化環境でも動作させるため。
+     Hiragino(macOS)/Yu Gothic(Windows)はヘッドレスChromeでのPDF化環境(Linux等)に
+     入っていないことがあり、フォールバック任せだと文字化け・トウフ文字のリスクがある。
+     実際のスライド作成時は、完成したHTMLで使われている文字だけをfontToolsでサブセット化し、
+     vendor/NotoSansJP-Regular.woff2 / -Bold.woff2 として配置する
+     (手順はSKILL.mdの「日本語フォントの同梱」を参照)。ファイルが無ければ下記@font-faceは
+     静かに読み込み失敗し--font-sansの次の候補にフォールバックするだけなので、
+     配置前のテンプレート単体プレビューでも問題は起きない。 */
+  @font-face {
+    font-family: "Noto Sans JP";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("vendor/NotoSansJP-Regular.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Noto Sans JP";
+    font-style: normal;
+    font-weight: 700 900;
+    font-display: swap;
+    src: url("vendor/NotoSansJP-Bold.woff2") format("woff2");
+  }
+
+  :root {
+    --slide-w: 1920px;
+    --slide-h: 1080px;
+    --color-bg: #12161b;
+    --color-bg-elevated: #1c232b;
+    --color-text: #f3f5f6;
+    --color-text-muted: #dce3e9;
+    --color-accent: #6ea8fe;
+    --color-accent-soft: rgba(110, 168, 254, 0.18);
+    --color-accent-2: #f0a35e;
+    --color-accent-2-soft: rgba(240, 163, 94, 0.18);
+    --color-border: rgba(255, 255, 255, 0.12);
+    --radius: 12px;
+    --font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic",
+      -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #05070a;
+    font-family: var(--font-sans);
+    color: var(--color-text);
+    /* <budoux-ja> で囲めていない箇所のための保険(Chromium系のみ対応、未対応ブラウザは無視されnormalにフォールバックする) */
+    line-break: strict;
+    word-break: auto-phrase;
+  }
+
+  /* 画面プレビュー用: スライドを縦に並べて表示する */
+  .deck {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 48px;
+    padding: 48px 0;
+  }
+
+  .slide {
+    position: relative;
+    width: var(--slide-w);
+    height: var(--slide-h);
+    background: var(--color-bg);
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    flex-shrink: 0;
+  }
+
+  .slide-inner {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 56px; /* 直下の子要素間の間隔。個別の子要素(h2に限らない)にmargin-top/bottomを持たせると
+                  .cols-1併用時に二重に加算されるため、間隔はここ(単一のgap)に一本化する。
+                  個別スライドでの上書き(インラインstyle)はしない */
+    padding: 96px 120px;
+    z-index: 1;
+  }
+
+  /* 1カラム/2カラム */
+  .cols-1 {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 56px; /* .slide-innerと同じ値にする(併用時にどちらが勝っても同じ結果になるようにする) */
+    min-height: 0;
+  }
+
+  .cols-2 {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 72px; /* 直下の子要素(.col等)にmargin-top/bottomを追加しない(.slide-inner/.cols-1と同じ理由) */
+    min-height: 0;
+  }
+
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-height: 0;
+  }
+
+  h1, h2, h3, h4, h5, p, ul, ol { margin: 0; }
+
+  /*
+    見出しのフォントサイズはh1〜h5で一括指定する(個別要素へのインラインstyleでの上書きはしない)。
+    h1は表紙タイトルと高橋メソッド風スライドの文字列の両方で使う最大サイズ。
+  */
+  h1 { font-size: 72px; font-weight: 800; line-height: 1.3; }
+  h2 { font-size: 56px; font-weight: 700; line-height: 1.3; }
+  h3 { font-size: 38px; font-weight: 700; line-height: 1.3; }
+  h4 { font-size: 32px; font-weight: 700; line-height: 1.4; }
+  h5 { font-size: 26px; font-weight: 700; line-height: 1.4; }
+
+  .slide-subtitle {
+    font-size: 34px;
+    font-weight: 400;
+    color: var(--color-text-muted);
+    line-height: 1.6;
+  }
+
+  .lead {
+    font-size: 36px;
+    line-height: 1.7;
+    color: var(--color-text-muted);
+  }
+
+  /* 見出しほどではないが目立たせたい1行(自己紹介の名前、締めの一言など)に使う。
+     都度インラインstyleでfont-weight/line-heightを書かない */
+  .emphasis-text {
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1.6;
+    color: var(--color-text);
+  }
+
+  .cover-meta {
+    font-size: 28px;
+    color: var(--color-text-muted);
+  }
+
+  ul.bullets, ol.bullets {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    font-size: 34px;
+    line-height: 1.6;
+  }
+
+  ul.bullets li, ol.bullets li {
+    position: relative;
+    padding-left: 44px;
+  }
+
+  ul.bullets li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: calc(0.8em - 8px); /* 1行目(line-height 1.6)の上下中央 */
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--color-text);
+  }
+
+  /* min-height: 0 が無いとflexアイテムとしての自動最小サイズが効き、親(.cols-1)の高さが
+     足りないときにfigureが縮まず1カラム最下部が見切れる(フォントサイズを上げた際に発生した不具合) */
+  figure { margin: 0; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+
+  figure img {
+    width: 100%;
+    max-height: 280px;
+    /* object-fit: contain(cover にしない)で、画像側の縦横比がどんな比率でも中身が見切れないようにする */
+    object-fit: contain;
+  }
+
+  /* 図表はHTML/CSSで直接組み、本文と同じフォント・色・サイズを共有する(外部画像・JSレンダリングに依存しない) */
+  .flow-diagram {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    min-height: 0;
+  }
+  .flow-diagram.inline { flex: none; height: 220px; }
+
+  .flow-chain {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    font-size: 46px;
+    font-weight: 800;
+  }
+  .flow-chain .node.muted { color: var(--color-text-muted); }
+  .flow-chain .node.accent { color: var(--color-accent); }
+  .flow-chain .node.warn { color: var(--color-accent-2); }
+  .flow-chain .arrow,
+  .flow-chain .rel { font-size: 40px; font-weight: 400; color: var(--color-text-muted); }
+  /* 矢印には意味的な色を付けない。色分けはnode(テキスト)側の.accent/.warnで表現し、
+     矢印(接続線)は常にmutedグレーで統一する(過去に矢印まで色分けして煩雑になった経緯がある) */
+
+  /* 2要素の関係(A→B)を1行で示す。当てはまらない/委ねる? のような短い注釈をcaptionに添える */
+  .flow-relation { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .flow-caption { font-size: 24px; color: var(--color-text-muted); }
+
+  /* 「誤解していた向き」vs「気づいた向き」のような2〜3行の対比。罫線区切りのみでカード化しない */
+  .flow-compare { display: flex; flex-direction: column; width: 100%; }
+  .flow-compare-row { display: flex; align-items: center; gap: 48px; padding: 28px 0; }
+  .flow-compare-row + .flow-compare-row { border-top: 1px solid var(--color-border); }
+  .flow-compare-tag { font-size: 26px; font-weight: 700; width: 280px; flex-shrink: 0; }
+  .flow-compare-row.wrong .flow-compare-tag { color: var(--color-accent-2); }
+  .flow-compare-row.right .flow-compare-tag { color: var(--color-accent); }
+  .flow-compare-row .flow-chain { font-size: 48px; justify-content: flex-start; }
+  .flow-compare-row.wrong .node { color: var(--color-text-muted); }
+  .flow-compare-row.right .node { color: var(--color-accent); }
+  /* 矢印には意味的な色を付けない(上記.flow-chain .arrowと同じ理由) */
+
+  /* 複数要素が1つの結論に収束する図(例: 3つの壁→型への依存) */
+  .flow-converge { display: flex; align-items: center; gap: 56px; justify-content: center; }
+  .flow-converge-sources { display: flex; flex-direction: column; gap: 16px; font-size: 34px; font-weight: 700; color: var(--color-accent-2); text-align: right; }
+  .flow-converge-arrow { font-size: 48px; color: var(--color-text-muted); }
+  .flow-converge-target { font-size: 52px; font-weight: 800; color: var(--color-accent-2); }
+
+  /* 棒グラフ。文字サイズは本文(lead/bullets)と同じ基準を使う(小さすぎて読めない状態を避ける) */
+  .bar-chart {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 72px;
+    padding-bottom: 4px;
+    border-bottom: 2px solid var(--color-text-muted);
+  }
+  .bar-chart-col { display: flex; flex-direction: column; align-items: center; gap: 16px; height: 100%; justify-content: flex-end; width: 150px; }
+  .bar-chart-value { font-size: 32px; font-weight: 700; color: var(--color-text); }
+  .bar-chart-bar { width: 100%; background: var(--color-accent); }
+  .bar-chart-bar.warn { background: var(--color-accent-2); }
+  .bar-chart-label { font-size: 26px; color: var(--color-text-muted); margin-top: 8px; }
+
+  /* 見出しは上部に残したまま、後続の要素だけを残り余白に配置するための入れ子
+     (.slide-footer の margin-top: auto に自由空間を奪われないよう、flex: 1 で先取りする)。
+     用途に応じて.content-center/.content-middle/.content-startを使い分ける。
+     いずれもgapは内容ごとに異なるため固定値を持たせず、各スライドでstyle="gap:Npx"を指定する
+     (これは.slide-inner/.cols-1のgapとは別階層の単一指定なので二重加算にはならない) */
+
+  /* 上下左右中央。図解(flow-diagram)や単一の強調ステートメントなど、画面全体の中心に置きたい場合に使う */
+  .content-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+  }
+
+  /* 上下中央のみ。横方向は中央寄せせず、本文は左寄せのまま読ませたい場合に使う */
+  .content-middle {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    text-align: left;
+    min-height: 0;
+  }
+
+  /* 中央寄せなし(上詰め・左寄せ)。リード文+箇条書きなど、本文を上から順に読ませる既定として使う */
+  .content-start {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    text-align: left;
+    min-height: 0;
+  }
+
+  /* 例外的に許容するフラットなカードUI(3〜4個の並列項目の一覧のみ、影・グラデーションなし) */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+    width: 100%;
+  }
+
+  .card {
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* 左アクセントボーダーのみで種別を示す(背景色を変えたり影を足したりしない) */
+  .card--warn { border-left: 6px solid var(--color-accent-2); }
+  .card--accent { border-left: 6px solid var(--color-accent); }
+
+  .card-header { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 14px;
+    border-radius: var(--radius);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .badge--warn { background: var(--color-accent-2-soft); color: var(--color-accent-2); }
+  .badge--accent { background: var(--color-accent-soft); color: var(--color-accent); }
+
+  .card-title { font-size: 36px; font-weight: 700; color: var(--color-text); line-height: 1.3; }
+  .card-body { font-size: 28px; color: var(--color-text-muted); line-height: 1.5; }
+
+  /* =========================================================
+     カード代替案(抽象的なカード+矢印に偏りすぎた/実データのスクリーンショットを
+     貼りたくないときの追加コンポーネント。詳細な使い分けはSKILL.md参照)
+     ========================================================= */
+
+  /* 罫線区切りの番号リスト。3〜4項目の一覧を.card-gridより軽い見た目で並べたいときに使う */
+  .minimal-list { display: flex; flex-direction: column; width: 100%; border-top: 1px solid var(--color-border); }
+  .minimal-item { display: flex; align-items: center; gap: 48px; padding: 32px 24px; border-bottom: 1px solid var(--color-border); }
+  .minimal-num { font-size: 40px; font-weight: 700; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+  .minimal-content { display: flex; flex-direction: column; gap: 8px; }
+  .minimal-title { font-size: 36px; font-weight: 700; color: var(--color-text); }
+  .minimal-desc { font-size: 28px; color: var(--color-text-muted); }
+
+  /* 上下分割。1カラムの本文を上下2つの領域に分け、上から下へ読ませる(問題→解説、変更前→変更後、原因→結果など)。
+     領域は罫線だけで区切り、左にタグ(色で役割を示す)、右に内容(.split-text または ul.bullets)を置く */
+  .split-stack { display: flex; flex-direction: column; width: 100%; }
+  .split-pane { display: flex; align-items: flex-start; gap: 56px; padding: 40px 0; }
+  .split-pane + .split-pane { border-top: 1px solid var(--color-border); }
+  .split-pane > :not(.split-tag) { flex: 1; min-width: 0; }
+  .split-tag { flex: 0 0 280px; padding-top: 6px; font-size: 26px; font-weight: 700; letter-spacing: 0.1em; }
+  .split-pane.warn .split-tag { color: var(--color-accent-2); }
+  .split-pane.accent .split-tag { color: var(--color-accent); }
+  .split-text { font-size: 36px; font-weight: 700; line-height: 1.5; color: var(--color-text); }
+
+  /* チャット吹き出し。「心の中で思っていたこと」と「実際の発言・行動」のギャップを見せたいときに使う。
+     .chat-plain(地の文、箱なし)は思考・前提の描写に、.chat-bubble.said(塗りつぶし)は
+     実際の発言・行動の描写に使う分担とする(両方を吹き出し化すると尖った形状同士がぶつかり合い
+     読みにくくなった経緯がある)。実データ(Slack等)のスクリーンショットを貼るより、
+     要点を再構成したこちらの方が個人情報・社内情報のリスクが無く、社外公開前レビューでも
+     指摘を受けにくい。 */
+  .chat-thread { display: flex; flex-direction: column; gap: 32px; width: 100%; }
+  .chat-item { display: flex; flex-direction: column; gap: 10px; max-width: 78%; }
+  .chat-item.thought { align-self: flex-start; align-items: flex-start; }
+  .chat-item.said { align-self: flex-end; align-items: flex-end; }
+  .chat-label { display: block; font-size: 24px; font-weight: 700; letter-spacing: 0.04em; }
+  .chat-item.thought .chat-label { color: var(--color-text-muted); }
+  .chat-item.said .chat-label { color: var(--color-accent-2); }
+  .chat-plain { color: var(--color-text-muted); font-size: 30px; font-weight: 700; line-height: 1.5; }
+  .chat-bubble { position: relative; padding: 24px 32px; font-size: 30px; font-weight: 700; line-height: 1.5; border-radius: var(--radius); }
+  /* 実際の発言(黄色背景)のみ、塗りつぶし+skewさせた尻尾で吹き出しらしい尖った形状にする。
+     破線アウトラインの吹き出し(.chat-plainは箱を持たないため対象外)を今後追加する場合、
+     尻尾は付けない(尖った形状は塗りつぶしの吹き出しのみの表現とする)。 */
+  .chat-bubble.said {
+    margin-right: 24px;
+    background-color: var(--color-accent-2);
+    color: #2b2013;
+  }
+  .chat-bubble.said::after {
+    content: "";
+    position: absolute;
+    top: 35%;
+    right: 0;
+    border-style: solid;
+    border-width: 0 0 20px 20px;
+    border-color: transparent transparent transparent var(--color-accent-2);
+    translate: 100% calc(-50% - 0.4px);
+    transform: skew(0, -10deg);
+    transform-origin: left;
+  }
+
+  /* 付箋UI。レトロスペクティブ(KPT等)やブレインストーミングの内容を再現したいときに使う。
+     実データのスクリーンショットは、詳細情報がノイズになったり、写り込んだ社内の固有名詞・実名が
+     社外公開前レビューで指摘されやすい。要点だけを抽出しこの付箋UIで表現する方が安全で読みやすい。 */
+  .sticky-board { display: flex; align-items: center; justify-content: center; gap: 64px; width: 100%; flex-wrap: wrap; }
+  .sticky-note {
+    width: 380px;
+    min-height: 220px;
+    padding: 32px 28px;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.45;
+    color: #2b2013;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .sticky-note-tag { font-size: 24px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px; opacity: 0.6; }
+  .sticky-note.warn { background: #f2c9a0; transform: rotate(-3deg); }
+  .sticky-note.accent { background: #b4cdf5; transform: rotate(2deg); }
+
+  figcaption {
+    font-size: 26px;
+    color: var(--color-text-muted);
+  }
+
+  /* 比較・対比: 罫線区切りの2カラム(枠・背景を持つ「カード」にはしない) */
+  .compare {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 0;
+  }
+
+  .compare-item {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 0 64px;
+  }
+
+  .compare-item:first-child { padding-left: 0; }
+  .compare-item:last-child { padding-right: 0; }
+  .compare-item + .compare-item { border-left: 1px solid var(--color-border); }
+
+  .compare-label {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--color-accent);
+    text-transform: uppercase;
+  }
+
+  .compare-item .icon { color: var(--color-accent); }
+  /* 比較・数値リスト・番号リストの中で2文以上を書くときの箇条書き(本文の箇条書きより小さく、最小30pxを守る) */
+  .compare-item ul.bullets, .stat-item ul.bullets, .minimal-content ul.bullets, .split-pane ul.bullets {
+    font-size: 30px;
+    line-height: 1.6;
+    gap: 12px;
+    color: var(--color-text-muted);
+  }
+  .compare-item ul.bullets li, .stat-item ul.bullets li, .minimal-content ul.bullets li, .split-pane ul.bullets li { padding-left: 36px; }
+  .compare-item ul.bullets li::before, .stat-item ul.bullets li::before, .minimal-content ul.bullets li::before, .split-pane ul.bullets li::before {
+    top: calc(0.8em - 6px);
+    width: 12px;
+    height: 12px;
+  }
+
+  .compare-item p { font-size: 30px; line-height: 1.6; color: var(--color-text-muted); }
+
+  /* 2つ目の選択肢(B)はアクセントカラーを変え、対比であることを色でも表す */
+  .compare-item + .compare-item .compare-label,
+  .compare-item + .compare-item .icon {
+    color: var(--color-accent-2);
+  }
+
+  /* まとめ: 大きなナンバリングを使った罫線区切りの3カラム */
+  .stat-list {
+    flex: 1;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr; /* 項目数がそのまま列数になる(2項目なら2列、3項目なら3列) */
+    min-height: 0;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 32px 56px 0;
+    border-top: 2px solid var(--color-accent);
+  }
+
+  .stat-item:first-child { padding-left: 0; }
+  .stat-item:last-child { padding-right: 0; }
+  .stat-item + .stat-item { border-left: 1px solid var(--color-border); }
+
+  .stat-number {
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--color-text-muted);
+    letter-spacing: 0.05em;
+  }
+
+  .stat-item p { font-size: 30px; line-height: 1.6; color: var(--color-text-muted); }
+
+  /* コード例: 罫線(左のアクセント線)のみで区切り、背景色で囲う「カード」にはしない */
+  .code-block {
+    flex: 1;
+    margin: 0;
+    padding: 8px 0 8px 40px;
+    border-left: 3px solid var(--color-accent);
+    overflow: auto;
+    font-family: ui-monospace, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 32px;
+    line-height: 1.7;
+    color: var(--color-text);
+    white-space: pre;
+  }
+
+  .code-keyword { color: var(--color-accent); font-weight: 600; }
+
+  /* 表の例: 背景色・角丸は使わず、横罫線・縦罫線・ヘッダー下線のみで構成する */
+  /* 幅は文字数に応じて決め、最大でも親の幅(100%)まで。左右中央に置く(auto marginでflexのstretchも無効になる) */
+  table.simple-table {
+    width: auto;
+    max-width: 100%;
+    margin-inline: auto;
+    border-collapse: collapse;
+    font-size: 32px;
+  }
+
+  /* 表のキャプションは上、図(figcaption)のキャプションは下(既にimg直後の記述順で下になる) */
+  table.simple-table caption {
+    caption-side: top;
+    text-align: left;
+    padding-bottom: 20px;
+    font-size: 26px;
+    color: var(--color-text-muted);
+  }
+
+  table.simple-table th, table.simple-table td {
+    text-align: left;
+    padding: 24px 32px;
+    border-bottom: 1px solid var(--color-border);
+    border-right: 1px solid var(--color-border);
+  }
+
+  table.simple-table th:last-child, table.simple-table td:last-child { border-right: none; }
+
+  table.simple-table th {
+    color: var(--color-accent);
+    font-weight: 700;
+    border-bottom: 2px solid var(--color-accent);
+  }
+
+  /* 1列目(項目名)以外は数値列として右寄せにする */
+  table.simple-table th:not(:first-child), table.simple-table td:not(:first-child) {
+    text-align: right;
+  }
+
+  table.simple-table th:first-child, table.simple-table td:first-child { padding-left: 0; }
+  table.simple-table th:last-child, table.simple-table td:last-child { padding-right: 0; }
+
+  .slide-footer {
+    align-self: stretch;
+    margin-top: auto;
+    padding-top: 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 24px;
+    color: var(--color-text-muted);
+  }
+
+  .page-number::before { content: ""; }
+
+  /*
+    ページ番号は出典欄の高さ(行数)に左右されないよう、スライド右下に固定する。
+    .slide-footer の align-items: center のままだと、出典欄が複数行になったときに
+    ページ番号が縦方向にずれる。
+  */
+  .page-number {
+    position: absolute;
+    right: 120px;
+    bottom: 96px;
+    line-height: 35px;
+    white-space: nowrap;
+  }
+
+  /* 出典欄: 複数行にしてよい。右端はページ番号の幅だけ空ける */
+  .footnote { flex: 1; padding-right: 200px; }
+
+  /* 出典欄のURL: 途中で折り返さず、収まらなければURLごと次の行へ送る */
+  .src-url { display: inline-block; white-space: nowrap; }
+
+  .footnote a, ol.references a { color: inherit; }
+
+  /*
+    上下左右中央に配置したい内容(表紙・高橋メソッド風スライド)専用のラッパー。
+    .slide-footer とは別の入れ子(flex:1)にすることで、footerのmargin-top:autoに
+    自由空間を奪われず、この中の要素だけが上下左右の中央に来るようにしている。
+  */
+  .cols-1--centered {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+
+  /*
+    .slide--cover(表紙)/.slide--impact(高橋メソッド風の強調スライド、巨大な文字数〜1行だけで
+    構成し図・画像・装飾は使わない)は背景色を持たない意味的なマーカーで、専用のCSSルールは無い。
+    通常スライドとの見た目の違いは.cols-1--centeredによる中央大文字レイアウトと内容そのもので
+    表現する。
+  */
+
+  /* 参考文献スライドの見た目 */
+  ol.references {
+    list-style: none;
+    counter-reset: ref;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    font-size: 32px;
+    line-height: 1.6;
+  }
+
+  ol.references li {
+    counter-increment: ref;
+    display: flex;
+    gap: 20px;
+  }
+
+  ol.references li::before {
+    content: "[" counter(ref) "]";
+    flex-shrink: 0;
+    font-weight: 700;
+    color: var(--color-accent);
+  }
+
+  ol.references .ref-meta {
+    color: var(--color-text-muted);
+    font-size: 26px;
+    overflow-wrap: anywhere; /* 長いURLは途中で折り返す */
+  }
+
+  /* 件数が多く1枚に収まらない参考文献は、ol に references--grid を足して2カラムにする */
+  ol.references--grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 48px;
+    font-size: 28px;
+    line-height: 1.25;
+  }
+
+  ol.references--grid .ref-meta { font-size: 24px; }
+
+  @media print {
+    html, body { background: var(--color-bg); }
+
+    .deck { padding: 0; gap: 0; }
+
+    .slide {
+      box-shadow: none;
+      break-after: page;
+      page-break-after: always;
+    }
+
+    .slide:last-child {
+      break-after: auto;
+      page-break-after: auto;
+    }
+
+    /* 背景色・装飾SVGを印刷/PDF出力に反映させる */
+    * {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+
+  @page {
+    size: 1920px 1080px;
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <section class="slide slide--cover">
+    <div class="slide-inner cols-1">
+      <div class="cols-1 cols-1--centered">
+        <h1><budoux-ja>状態遷移テスト入門</budoux-ja></h1>
+        <p class="slide-subtitle"><budoux-ja>状態遷移テストの考え方を、例題と問題で理解する</budoux-ja></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>前半の概念と後半の問題</budoux-ja></h2>
+      <div class="content-center">
+        <div class="minimal-list">
+          <div class="minimal-item accent">
+            <div class="minimal-num">1</div>
+            <div class="minimal-content">
+              <h3 class="minimal-title"><budoux-ja>前半: 概念</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>状態遷移図、状態表、カバレッジ基準を、例題で理解する</budoux-ja></p>
+            </div>
+          </div>
+          <div class="minimal-item accent">
+            <div class="minimal-num">2</div>
+            <div class="minimal-content">
+              <h3 class="minimal-title"><budoux-ja>前半: 間違えやすい点</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>概念の途中で、誤解しやすい3点を確認する</budoux-ja></p>
+            </div>
+          </div>
+          <div class="minimal-item accent">
+            <div class="minimal-num">3</div>
+            <div class="minimal-content">
+              <h3 class="minimal-title"><budoux-ja>後半: 問題</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>K1からK3を2問ずつ解く</budoux-ja></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide slide--impact">
+    <div class="slide-inner cols-1">
+      <div class="cols-1 cols-1--centered">
+        <h1><budoux-ja>同じ操作でも、状態が違えば結果が違う</budoux-ja></h1>
+      </div>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>テスト技法の3分類</budoux-ja></h2>
+      <p class="lead"><budoux-ja>状態遷移テストは、ブラックボックステスト技法の1つ</budoux-ja></p>
+      <div class="stat-list">
+        <div class="stat-item">
+          <span class="stat-number">1</span>
+          <h3><budoux-ja>ブラックボックス</budoux-ja></h3>
+          <ul class="bullets">
+            <li><budoux-ja>内部構造を参照せず、仕様上の振る舞いの分析から導く</budoux-ja></li>
+          </ul>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">2</span>
+          <h3><budoux-ja>ホワイトボックス</budoux-ja></h3>
+          <ul class="bullets">
+            <li><budoux-ja>内部構造や処理の分析から導く</budoux-ja></li>
+          </ul>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">3</span>
+          <h3><budoux-ja>経験ベース</budoux-ja></h3>
+          <ul class="bullets">
+            <li><budoux-ja>テスト担当者の知識と経験を使って導く</budoux-ja></li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+          <div><budoux-ja data-keep-space>出典: JSTQB「テスト技術者資格制度 Foundation Level シラバス Version 2023V4.0.J02」をもとに整理</budoux-ja></div>
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>ブラックボックステスト技法の使い分け</budoux-ja></h2>
+      <p class="lead"><budoux-ja>仕様のどこに着目するかで、技法を選ぶ</budoux-ja></p>
+      <table class="simple-table">
+        <thead><tr><th><budoux-ja>技法</budoux-ja></th><th><budoux-ja>着目するもの</budoux-ja></th><th><budoux-ja>向いている仕様</budoux-ja></th></tr></thead>
+        <tbody>
+          <tr><td><budoux-ja>同値分割法</budoux-ja></td><td><budoux-ja>同じ扱いになる入力値のグループ</budoux-ja></td><td><budoux-ja>入力値の範囲が広い</budoux-ja></td></tr>
+          <tr><td><budoux-ja>境界値分析</budoux-ja></td><td><budoux-ja>グループの境目の値</budoux-ja></td><td><budoux-ja>値の範囲に端がある</budoux-ja></td></tr>
+          <tr><td><budoux-ja>デシジョンテーブルテスト</budoux-ja></td><td><budoux-ja>条件の組み合わせ</budoux-ja></td><td><budoux-ja>複数の条件で結果が決まる</budoux-ja></td></tr>
+          <tr><td><budoux-ja>状態遷移テスト</budoux-ja></td><td><budoux-ja>状態の変化とイベントの順序</budoux-ja></td><td><budoux-ja>同じ操作でも状態で結果が変わる</budoux-ja></td></tr>
+        </tbody>
+      </table>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>状態遷移テストの目的と適用場面</budoux-ja></h2>
+      <p class="lead"><budoux-ja>状態によって同じイベントの結果が変わる、状態を持つ仕様に使う</budoux-ja></p>
+      <div class="compare">
+        <div class="compare-item">
+          <div class="compare-label"><span><budoux-ja>有効な振る舞いの確認</budoux-ja></span></div>
+          <ul class="bullets">
+            <li><budoux-ja>有効な遷移を通し、期待する状態になるかを確かめる</budoux-ja></li>
+            <li><budoux-ja>例は、ECの注文が注文前からカート内へ進む</budoux-ja></li>
+          </ul>
+        </div>
+        <div class="compare-item">
+          <div class="compare-label"><span><budoux-ja>無効な遷移の検出</budoux-ja></span></div>
+          <ul class="bullets">
+            <li><budoux-ja>起きてはならない操作を、受け付けないかを確かめる</budoux-ja></li>
+            <li><budoux-ja>例は、注文確定後にカートへ商品を追加できないか</budoux-ja></li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>状態遷移図と有効な遷移</budoux-ja></h2>
+      <p class="lead"><budoux-ja>遷移はイベントで始まり、ガード条件で限定されることがある</budoux-ja></p>
+      <div class="content-center">
+        <figure style="width:100%;">
+        <svg viewBox="0 0 1680 230" width="100%" role="img" aria-label="スマートロックの状態遷移図" style="max-height:100%;">
+          <defs>
+            <marker id="tip-a" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#dce3e9"/></marker>
+          </defs>
+          <circle cx="840" cy="22" r="10" fill="#dce3e9"/>
+          <path d="M840 34 L840 86" stroke="#dce3e9" stroke-width="3" fill="none" marker-end="url(#tip-a)"/>
+          <g fill="none" stroke-width="3">
+            <rect x="20" y="90" width="300" height="100" rx="12" stroke="#f3f5f6"/>
+            <rect x="690" y="90" width="300" height="100" rx="12" stroke="#6ea8fe"/>
+            <rect x="1360" y="90" width="300" height="100" rx="12" stroke="#f0a35e"/>
+          </g>
+          <g font-weight="700" text-anchor="middle" font-size="40">
+            <text x="170" y="154" fill="#f3f5f6">解錠</text>
+            <text x="840" y="154" fill="#6ea8fe">施錠</text>
+            <text x="1510" y="154" fill="#f0a35e">ロックアウト</text>
+          </g>
+          <g stroke="#dce3e9" stroke-width="3" fill="none" marker-end="url(#tip-a)">
+            <path d="M688 125 L326 125"/>
+            <path d="M324 155 L686 155"/>
+            <path d="M992 125 L1356 125"/>
+            <path d="M1358 155 L994 155"/>
+          </g>
+          <g font-size="28" fill="#dce3e9" text-anchor="middle">
+            <text x="506" y="108">正しいPIN</text>
+            <text x="506" y="188">施錠ボタン</text>
+            <text x="1174" y="108">誤PIN[3回目]/通知</text>
+            <text x="1174" y="188">管理者解除</text>
+          </g>
+        </svg>
+        <figcaption><budoux-ja>黒丸は初期状態、例題のスマートロックの仕様は本スライド用に仮定した</budoux-ja></figcaption>
+        </figure>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>遷移の構文</budoux-ja></h2>
+      <p class="lead"><budoux-ja>ガード条件とアクションは、存在しない場合とテスト担当者にとって無関係な場合は省略できる</budoux-ja></p>
+      <p class="emphasis-text"><budoux-ja>イベント[ガード条件]/アクション</budoux-ja></p>
+      <div class="stat-list">
+        <div class="stat-item">
+          <span class="stat-number">1</span>
+          <h3><budoux-ja>イベント</budoux-ja></h3>
+          <ul class="bullets">
+            <li><budoux-ja>遷移を起こすきっかけで、例は誤PIN</budoux-ja></li>
+          </ul>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">2</span>
+          <h3><budoux-ja>ガード条件</budoux-ja></h3>
+          <ul class="bullets">
+            <li><budoux-ja>遷移が実行されるために満たす条件で、例は3回目</budoux-ja></li>
+          </ul>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">3</span>
+          <h3><budoux-ja>アクション</budoux-ja></h3>
+          <ul class="bullets">
+            <li><budoux-ja>遷移でソフトウェアが起こす処理で、例は通知</budoux-ja></li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>イベントとガード条件の混同</budoux-ja></h2>
+      <div class="split-stack">
+        <div class="split-pane warn">
+          <span class="split-tag"><budoux-ja>よくある誤解</budoux-ja></span>
+          <p class="split-text"><budoux-ja>ガード条件を満たせば、自動的に状態が遷移する</budoux-ja></p>
+        </div>
+        <div class="split-pane accent">
+          <span class="split-tag"><budoux-ja>正しい理解</budoux-ja></span>
+          <ul class="bullets">
+            <li><budoux-ja>遷移を起こすのは、イベント</budoux-ja></li>
+            <li><budoux-ja>ガード条件は、イベントが起きたときに遷移を実行するかを決める条件</budoux-ja></li>
+            <li><budoux-ja>イベントが無ければ、ガード条件を満たしても遷移しない</budoux-ja></li>
+            <li><budoux-ja>例題では、誤PINの入力がイベントで、3回目かどうかがガード条件</budoux-ja></li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>状態表と無効な遷移</budoux-ja></h2>
+      <p class="lead"><budoux-ja>行は状態、列はイベント、セルは遷移を表す</budoux-ja></p>
+      <table class="simple-table">
+        <caption><budoux-ja>スマートロックの状態表、空のセルは無効な遷移</budoux-ja></caption>
+        <thead>
+          <tr><th><budoux-ja>状態</budoux-ja></th><th><budoux-ja>正しいPIN</budoux-ja></th><th><budoux-ja>誤PIN[3回目]</budoux-ja></th><th><budoux-ja>施錠ボタン</budoux-ja></th><th><budoux-ja>管理者解除</budoux-ja></th></tr>
+        </thead>
+        <tbody>
+          <tr><td><budoux-ja>施錠</budoux-ja></td><td><budoux-ja>解錠</budoux-ja></td><td><budoux-ja>ロックアウト/通知</budoux-ja></td><td></td><td></td></tr>
+          <tr><td><budoux-ja>解錠</budoux-ja></td><td></td><td></td><td><budoux-ja>施錠</budoux-ja></td><td></td></tr>
+          <tr><td><budoux-ja>ロックアウト</budoux-ja></td><td></td><td></td><td></td><td><budoux-ja>施錠</budoux-ja></td></tr>
+        </tbody>
+      </table>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner">
+      <h2><budoux-ja>状態遷移図と状態表の違い</budoux-ja></h2>
+      <div class="compare">
+        <div class="compare-item">
+          <div class="compare-label"><span><budoux-ja>状態遷移図</budoux-ja></span></div>
+          <ul class="bullets">
+            <li><budoux-ja>状態と有効な遷移を矢印で示す</budoux-ja></li>
+            <li><budoux-ja>無効な遷移は描かれない</budoux-ja></li>
+          </ul>
+        </div>
+        <div class="compare-item">
+          <div class="compare-label"><span><budoux-ja>状態表</budoux-ja></span></div>
+          <ul class="bullets">
+            <li><budoux-ja>行が状態、列がイベントで、ガード条件があれば併記する</budoux-ja></li>
+            <li><budoux-ja>セルにターゲット状態、ガード条件、アクションを書く</budoux-ja></li>
+            <li><budoux-ja>無効な遷移は空のセルで示す</budoux-ja></li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>一連のイベントによるテストケース</budoux-ja></h2>
+      <p class="lead"><budoux-ja>初期状態は施錠、イベントを順に与えて、期待する状態の変化を確認する</budoux-ja></p>
+      <div class="content-center">
+        <div class="minimal-list">
+          <div class="minimal-item accent">
+            <div class="minimal-num">1</div>
+            <div class="minimal-content">
+              <h3 class="minimal-title"><budoux-ja>正しいPIN</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>解錠へ遷移</budoux-ja></p>
+            </div>
+          </div>
+          <div class="minimal-item accent">
+            <div class="minimal-num">2</div>
+            <div class="minimal-content">
+              <h3 class="minimal-title"><budoux-ja>施錠ボタン</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>施錠へ遷移</budoux-ja></p>
+            </div>
+          </div>
+          <div class="minimal-item accent">
+            <div class="minimal-num">3</div>
+            <div class="minimal-content">
+              <h3 class="minimal-title"><budoux-ja>誤PINの3回目</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>ロックアウトへ遷移し、通知を出す</budoux-ja></p>
+            </div>
+          </div>
+          <div class="minimal-item accent">
+            <div class="minimal-num">4</div>
+            <div class="minimal-content">
+              <h3 class="minimal-title"><budoux-ja>管理者解除</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>施錠へ遷移</budoux-ja></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>遷移の数とテストケース数</budoux-ja></h2>
+      <div class="split-stack">
+        <div class="split-pane warn">
+          <span class="split-tag"><budoux-ja>よくある誤解</budoux-ja></span>
+          <p class="split-text"><budoux-ja>有効な遷移が4本なら、テストケースも4件必要</budoux-ja></p>
+        </div>
+        <div class="split-pane accent">
+          <span class="split-tag"><budoux-ja>正しい理解</budoux-ja></span>
+          <ul class="bullets">
+            <li><budoux-ja>1つのテストケースで、複数の遷移を連続して通せる</budoux-ja></li>
+            <li><budoux-ja>例題の有効な4本は、1つのテストケースで通せる</budoux-ja></li>
+            <li><budoux-ja>先へ遷移できない状態に着くと、そのテストケースは終わる</budoux-ja></li>
+            <li><budoux-ja>件数は遷移の本数でなく、分岐の数や先へ進めない状態の数で決まる</budoux-ja></li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>カバレッジの測り方</budoux-ja></h2>
+      <p class="lead"><budoux-ja>カバレッジアイテムは数える単位で、通した数を総数で割り、パーセンテージで表す</budoux-ja></p>
+      <div class="stat-list">
+        <div class="stat-item">
+          <span class="stat-number">3</span>
+          <h3><budoux-ja>全状態カバレッジ</budoux-ja></h3>
+          <ul class="bullets">
+            <li><budoux-ja>アイテムは状態で、例題の総数は3</budoux-ja></li>
+          </ul>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">4</span>
+          <h3><budoux-ja>有効遷移カバレッジ</budoux-ja></h3>
+          <ul class="bullets">
+            <li><budoux-ja>アイテムは単一の有効な遷移で、例題の総数は4</budoux-ja></li>
+          </ul>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">12</span>
+          <h3><budoux-ja>全遷移カバレッジ</budoux-ja></h3>
+          <ul class="bullets">
+            <li><budoux-ja>アイテムは状態表のすべての遷移で、例題の総数は有効4と無効8の計12</budoux-ja></li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>全状態カバレッジの限界</budoux-ja></h2>
+      <p class="lead"><budoux-ja>ロックアウトまでを通る1つのテストケースを実行した</budoux-ja></p>
+      <div class="flow-diagram inline">
+        <div class="flow-chain">
+          <span class="node accent">施錠</span><span class="arrow">→</span>
+          <span class="node accent">解錠</span><span class="arrow">→</span>
+          <span class="node accent">施錠</span><span class="arrow">→</span>
+          <span class="node accent">ロックアウト</span>
+        </div>
+      </div>
+      <ul class="bullets">
+        <li><budoux-ja>3状態すべてを通り、全状態カバレッジは100%</budoux-ja></li>
+        <li><budoux-ja>管理者解除の遷移は未実行で、有効遷移カバレッジは75%</budoux-ja></li>
+      </ul>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>有効遷移カバレッジ</budoux-ja></h2>
+      <p class="lead"><budoux-ja>有効な4本を通し切る1つのテストケースで、100%に届く</budoux-ja></p>
+      <div class="flow-diagram inline">
+        <div class="flow-chain">
+          <span class="node accent">施錠</span><span class="arrow">→</span>
+          <span class="node accent">解錠</span><span class="arrow">→</span>
+          <span class="node accent">施錠</span><span class="arrow">→</span>
+          <span class="node accent">ロックアウト</span><span class="arrow">→</span>
+          <span class="node accent">施錠</span>
+        </div>
+      </div>
+      <ul class="bullets">
+        <li><budoux-ja>最も広く使われている基準</budoux-ja></li>
+        <li><budoux-ja>0スイッチカバレッジとも呼ばれる</budoux-ja></li>
+        <li><budoux-ja>100%を達成すれば、全状態カバレッジも100%</budoux-ja></li>
+      </ul>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>0スイッチカバレッジの誤解</budoux-ja></h2>
+      <div class="split-stack">
+        <div class="split-pane warn">
+          <span class="split-tag"><budoux-ja>よくある誤解</budoux-ja></span>
+          <p class="split-text"><budoux-ja>0スイッチカバレッジは、遷移を通さず状態だけを見る</budoux-ja></p>
+        </div>
+        <div class="split-pane accent">
+          <span class="split-tag"><budoux-ja>正しい理解</budoux-ja></span>
+          <ul class="bullets">
+            <li><budoux-ja>0スイッチカバレッジは、有効遷移カバレッジの別名</budoux-ja></li>
+            <li><budoux-ja>アイテムは単一の有効な遷移で、すべてを通すと100%</budoux-ja></li>
+            <li><budoux-ja>状態だけを数える基準は、全状態カバレッジ</budoux-ja></li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>全遷移カバレッジと無効な遷移</budoux-ja></h2>
+      <p class="lead"><budoux-ja>例題の状態表は12遷移で、有効が4本、無効が8本</budoux-ja></p>
+      <div class="split-stack">
+        <div class="split-pane warn">
+          <span class="split-tag"><budoux-ja>避ける</budoux-ja></span>
+          <p class="split-text"><budoux-ja>1つのテストケースに、無効な遷移を複数入れる</budoux-ja></p>
+        </div>
+        <div class="split-pane accent">
+          <span class="split-tag"><budoux-ja>守る</budoux-ja></span>
+          <p class="split-text"><budoux-ja>1つのテストケースに、無効な遷移を1つだけ入れる</budoux-ja></p>
+        </div>
+      </div>
+      <ul class="bullets">
+        <li><budoux-ja>理由は、ある欠陥が別の欠陥の検出を妨げる欠陥のマスキングを避けるため</budoux-ja></li>
+      </ul>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>カバレッジ基準の包含関係</budoux-ja></h2>
+      <p class="lead"><budoux-ja>記号の左を100%にすれば、右も100%になる</budoux-ja></p>
+      <div class="flow-diagram">
+        <div class="flow-chain">
+          <span class="node warn">全遷移カバレッジ</span><span class="rel">⊃</span>
+          <span class="node accent">有効遷移カバレッジ</span><span class="rel">⊃</span>
+          <span class="node muted">全状態カバレッジ</span>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>カバレッジ基準の選び方</budoux-ja></h2>
+      <div class="content-center">
+        <div class="minimal-list">
+          <div class="minimal-item accent">
+            <div class="minimal-num">1</div>
+            <div class="minimal-content">
+              <h3 class="minimal-title"><budoux-ja>全状態カバレッジ</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>有効遷移カバレッジより弱い</budoux-ja></p>
+            </div>
+          </div>
+          <div class="minimal-item accent">
+            <div class="minimal-num">2</div>
+            <div class="minimal-content">
+              <h3 class="minimal-title"><budoux-ja>有効遷移カバレッジ</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>最も広く使われている基準</budoux-ja></p>
+            </div>
+          </div>
+          <div class="minimal-item warn">
+            <div class="minimal-num">3</div>
+            <div class="minimal-content">
+              <h3 class="minimal-title"><budoux-ja>全遷移カバレッジ</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>ミッションクリティカルとセーフティクリティカルなソフトウェアの最低要件とすべき基準</budoux-ja></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>テストケースの導出手順</budoux-ja></h2>
+      <p class="lead"><budoux-ja>K3の問題では、この順でテストケースを導出する</budoux-ja></p>
+      <div class="flow-diagram">
+        <div class="flow-chain">
+          <span class="node accent">状態を列挙</span><span class="arrow">→</span>
+          <span class="node accent">状態表を作る</span><span class="arrow">→</span>
+          <span class="node accent">カバレッジ基準を選ぶ</span><span class="arrow">→</span>
+          <span class="node accent">イベントを並べる</span>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>100%でも残る未検証の範囲</budoux-ja></h2>
+      <div class="content-middle" style="gap:24px;">
+        <ul class="bullets">
+          <li><budoux-ja>全状態カバレッジ100%でも、未実行の遷移が残る</budoux-ja></li>
+          <li><budoux-ja>有効遷移カバレッジ100%でも、無効な遷移は未確認</budoux-ja></li>
+          <li><budoux-ja>全遷移カバレッジでは、無効な遷移を1ケースに1つだけ試す</budoux-ja></li>
+          <li><budoux-ja>同じ遷移を繰り返し通しても、カバレッジは増えない</budoux-ja></li>
+        </ul>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>K1からK3の出題構成</budoux-ja></h2>
+      <p class="lead"><budoux-ja>独自に作った問題を、シラバスの知識レベルが低い順に並べる</budoux-ja></p>
+      <table class="simple-table">
+        <caption><budoux-ja>知識レベルごとの出題構成</budoux-ja></caption>
+        <thead><tr><th><budoux-ja>知識レベル</budoux-ja></th><th><budoux-ja>問数</budoux-ja></th><th><budoux-ja>解く内容</budoux-ja></th></tr></thead>
+        <tbody>
+          <tr><td><budoux-ja>K1: 記憶</budoux-ja></td><td>2問</td><td><budoux-ja>構文と構造を思い出す</budoux-ja></td></tr>
+          <tr><td><budoux-ja>K2: 理解</budoux-ja></td><td>2問</td><td><budoux-ja>カバレッジの関係と理由を説明する</budoux-ja></td></tr>
+          <tr><td><budoux-ja>K3: 適用</budoux-ja></td><td>2問</td><td><budoux-ja>テストケース数とカバレッジを求める</budoux-ja></td></tr>
+        </tbody>
+      </table>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>K1の第1問: 遷移の構文</budoux-ja></h2>
+      <p class="lead"><budoux-ja>状態遷移図で、遷移に付ける一般的な構文はどれか</budoux-ja></p>
+      <ol class="bullets">
+        <li><budoux-ja>A. アクション[イベント]/ガード条件</budoux-ja></li>
+        <li><budoux-ja>B. イベント[ガード条件]/アクション</budoux-ja></li>
+        <li><budoux-ja>C. ガード条件[イベント]/アクション</budoux-ja></li>
+        <li><budoux-ja>D. イベント[アクション]/ガード条件</budoux-ja></li>
+      </ol>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>K1の第1問の解答: B</budoux-ja></h2>
+      <div class="split-stack">
+        <div class="split-pane accent">
+          <span class="split-tag"><budoux-ja>正解: B</budoux-ja></span>
+          <p class="split-text"><budoux-ja>イベント[ガード条件]/アクション</budoux-ja></p>
+        </div>
+        <div class="split-pane warn">
+          <span class="split-tag"><budoux-ja>解説</budoux-ja></span>
+          <ul class="bullets">
+            <li><budoux-ja>イベントが遷移のきっかけで、ガード条件は角括弧に入れる</budoux-ja></li>
+            <li><budoux-ja>アクションはスラッシュの後ろに書く</budoux-ja></li>
+            <li><budoux-ja>ガード条件とアクションは、省略できる場合がある</budoux-ja></li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>遷移の構文の具体例</budoux-ja></h2>
+      <div class="content-center">
+        <figure style="width:100%;">
+        <svg viewBox="0 0 1680 340" width="100%" role="img" aria-label="遷移の構文を使ったECの注文の状態遷移図" style="max-height:100%;">
+          <defs>
+            <marker id="tip-s" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#dce3e9"/></marker>
+          </defs>
+          <g fill="none" stroke-width="3">
+            <rect x="2" y="40" width="240" height="64" rx="12" stroke="#6ea8fe"/>
+            <rect x="580" y="40" width="240" height="64" rx="12" stroke="#6ea8fe"/>
+            <rect x="1438" y="40" width="240" height="64" rx="12" stroke="#f0a35e"/>
+            <rect x="560" y="250" width="280" height="64" rx="12" stroke="#f0a35e"/>
+          </g>
+          <g font-weight="700" text-anchor="middle" font-size="36">
+            <text x="122" y="84" fill="#6ea8fe">カート内</text>
+            <text x="700" y="84" fill="#6ea8fe">決済待ち</text>
+            <text x="1558" y="84" fill="#f0a35e">注文確定</text>
+            <text x="700" y="294" fill="#f0a35e">キャンセル済</text>
+          </g>
+          <g stroke="#dce3e9" stroke-width="3" fill="none" marker-end="url(#tip-s)">
+            <path d="M244 72 L576 72"/>
+            <path d="M822 72 L1434 72"/>
+            <path d="M700 106 L700 246"/>
+          </g>
+          <g font-size="30" fill="#dce3e9">
+            <text x="410" y="56" text-anchor="middle">レジへ進む</text>
+            <text x="1128" y="56" text-anchor="middle">決済完了[在庫あり]/確認メールを送る</text>
+            <text x="722" y="184" text-anchor="start">キャンセル</text>
+          </g>
+        </svg>
+        </figure>
+      </div>
+      <ul class="bullets">
+        <li><budoux-ja>決済完了がイベント、在庫ありがガード条件、確認メールを送るがアクション</budoux-ja></li>
+        <li><budoux-ja>レジへ進むとキャンセルは、ガード条件とアクションを省略している</budoux-ja></li>
+      </ul>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>K1の第2問: 状態表の構造</budoux-ja></h2>
+      <p class="lead"><budoux-ja>状態表の構造として正しいものはどれか</budoux-ja></p>
+      <ol class="bullets">
+        <li><budoux-ja>A. 行が条件とアクション、列が判定のルールで、セルに真偽を書く</budoux-ja></li>
+        <li><budoux-ja>B. 行がイベント、列が状態で、セルにテストケースを書く</budoux-ja></li>
+        <li><budoux-ja>C. 行が状態、列がイベントで、セルに遷移を書く</budoux-ja></li>
+        <li><budoux-ja>D. 行がテスト条件、列が欠陥で、セルに重要度を書く</budoux-ja></li>
+      </ol>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>K1の第2問の解答: C</budoux-ja></h2>
+      <div class="split-stack">
+        <div class="split-pane accent">
+          <span class="split-tag"><budoux-ja>正解: C</budoux-ja></span>
+          <p class="split-text"><budoux-ja>行が状態、列がイベントで、セルに遷移を書く</budoux-ja></p>
+        </div>
+        <div class="split-pane warn">
+          <span class="split-tag"><budoux-ja>解説</budoux-ja></span>
+          <ul class="bullets">
+            <li><budoux-ja>Aはデシジョンテーブルの構造</budoux-ja></li>
+            <li><budoux-ja>セルにはターゲット状態、ガード条件、アクションを書く</budoux-ja></li>
+            <li><budoux-ja>無効な遷移は空のセルで示す</budoux-ja></li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>K2の第1問: カバレッジの関係</budoux-ja></h2>
+      <p class="lead"><budoux-ja>状態遷移テストの記述として、正しいものはどれか</budoux-ja></p>
+      <ol class="bullets">
+        <li><budoux-ja>A. 全状態カバレッジ100%なら、有効遷移カバレッジも100%になる</budoux-ja></li>
+        <li><budoux-ja>B. 状態遷移図は、有効な遷移と無効な遷移の両方を漏れなく示せる</budoux-ja></li>
+        <li><budoux-ja>C. 全遷移カバレッジでは、1つのテストケースに無効な遷移をまとめて入れる</budoux-ja></li>
+        <li><budoux-ja>D. 有効遷移カバレッジ100%なら、全状態カバレッジも100%になる</budoux-ja></li>
+      </ol>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>K2の第1問の解答: D</budoux-ja></h2>
+      <div class="split-stack">
+        <div class="split-pane accent">
+          <span class="split-tag"><budoux-ja>正解: D</budoux-ja></span>
+          <p class="split-text"><budoux-ja>有効遷移カバレッジ100%なら、全状態カバレッジも100%になる</budoux-ja></p>
+        </div>
+        <div class="split-pane warn">
+          <span class="split-tag"><budoux-ja>解説</budoux-ja></span>
+          <ul class="bullets">
+            <li><budoux-ja>Aは逆で、全状態100%でも未実行の遷移が残りうる</budoux-ja></li>
+            <li><budoux-ja>Bは状態表の特徴で、状態遷移図は有効な遷移だけを示す</budoux-ja></li>
+            <li><budoux-ja>Cは誤りで、無効な遷移は1つのテストケースに1つだけ入れる</budoux-ja></li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>K2の第2問: 無効な遷移の試し方</budoux-ja></h2>
+      <p class="lead"><budoux-ja>全遷移カバレッジで、1つのテストケースに無効な遷移を1つだけ入れる主な理由はどれか</budoux-ja></p>
+      <ol class="bullets">
+        <li><budoux-ja>A. ある欠陥が別の欠陥の検出を妨げる、欠陥のマスキングを避けるため</budoux-ja></li>
+        <li><budoux-ja>B. テストの実行時間が指数関数的に増えるため</budoux-ja></li>
+        <li><budoux-ja>C. 状態遷移図に無効な遷移が描かれないため</budoux-ja></li>
+        <li><budoux-ja>D. 有効遷移カバレッジが100%を超えてしまうため</budoux-ja></li>
+      </ol>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>K2の第2問の解答: A</budoux-ja></h2>
+      <div class="split-stack">
+        <div class="split-pane accent">
+          <span class="split-tag"><budoux-ja>正解: A</budoux-ja></span>
+          <p class="split-text"><budoux-ja>欠陥のマスキングを避けるため</budoux-ja></p>
+        </div>
+        <div class="split-pane warn">
+          <span class="split-tag"><budoux-ja>解説</budoux-ja></span>
+          <ul class="bullets">
+            <li><budoux-ja>複数入れると、先に見つかる欠陥が後ろの欠陥を見えなくする</budoux-ja></li>
+            <li><budoux-ja>1つずつ試せば、どの無効な遷移の欠陥かを切り分けられる</budoux-ja></li>
+            <li><budoux-ja>実行時間やカバレッジの計算とは関係がない</budoux-ja></li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>K3の第1問: 最小のテストケース数</budoux-ja></h2>
+      <div class="cols-2">
+        <div class="col">
+          <p class="lead" data-allow-period><budoux-ja>ECサイトの注文を表す状態遷移図がある。初期状態は注文前で、注文確定とキャンセル済から先へは遷移できない。有効遷移カバレッジ100%に必要な最小のテストケース数はどれか。</budoux-ja></p>
+          <ol class="bullets">
+            <li><budoux-ja>A. 1件</budoux-ja></li>
+            <li><budoux-ja>B. 2件</budoux-ja></li>
+            <li><budoux-ja>C. 3件</budoux-ja></li>
+            <li><budoux-ja>D. 5件</budoux-ja></li>
+          </ol>
+        </div>
+        <div class="col diagram">
+          <svg viewBox="0 0 800 530" width="100%" role="img" aria-label="ECサイトの注文の状態遷移図" style="max-height:100%;">
+            <defs>
+              <marker id="tip-b" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#dce3e9"/></marker>
+            </defs>
+            <circle cx="200" cy="40" r="10" fill="#dce3e9"/>
+            <path d="M212 40 L286 40" stroke="#dce3e9" stroke-width="3" fill="none" marker-end="url(#tip-b)"/>
+            <g fill="none" stroke="#6ea8fe" stroke-width="3">
+              <rect x="290" y="10" width="220" height="60" rx="12"/>
+              <rect x="290" y="150" width="220" height="60" rx="12"/>
+              <rect x="290" y="290" width="220" height="60" rx="12"/>
+            </g>
+            <g fill="none" stroke="#f0a35e" stroke-width="3">
+              <rect x="60" y="450" width="240" height="60" rx="12"/>
+              <rect x="500" y="450" width="260" height="60" rx="12"/>
+            </g>
+            <g font-weight="700" text-anchor="middle" font-size="36">
+              <text x="400" y="52" fill="#6ea8fe">注文前</text>
+              <text x="400" y="192" fill="#6ea8fe">カート内</text>
+              <text x="400" y="332" fill="#6ea8fe">決済待ち</text>
+              <text x="180" y="492" fill="#f0a35e">注文確定</text>
+              <text x="630" y="492" fill="#f0a35e">キャンセル済</text>
+            </g>
+            <g stroke="#dce3e9" stroke-width="3" fill="none" marker-end="url(#tip-b)">
+              <path d="M360 72 L360 148"/>
+              <path d="M440 148 L440 72"/>
+              <path d="M400 212 L400 288"/>
+              <path d="M350 352 L230 448"/>
+              <path d="M450 352 L570 448"/>
+            </g>
+            <g font-size="28" fill="#dce3e9">
+              <text x="345" y="118" text-anchor="end">商品追加</text>
+              <text x="455" y="118" text-anchor="start">カートを空にする</text>
+              <text x="415" y="258" text-anchor="start">レジへ進む</text>
+              <text x="268" y="408" text-anchor="end">決済完了</text>
+              <text x="532" y="408" text-anchor="start">キャンセル</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>K3の第1問の解答: B</budoux-ja></h2>
+      <div class="split-stack">
+        <div class="split-pane accent">
+          <span class="split-tag"><budoux-ja>正解: B</budoux-ja></span>
+          <p class="split-text"><budoux-ja>2件</budoux-ja></p>
+        </div>
+        <div class="split-pane warn">
+          <span class="split-tag"><budoux-ja>解説</budoux-ja></span>
+          <ul class="bullets">
+            <li><budoux-ja>注文確定とキャンセル済は、先へ遷移できない状態</budoux-ja></li>
+            <li><budoux-ja>1件のテストケースでは、どちらか一方にしか届かない</budoux-ja></li>
+            <li><budoux-ja>決済完了まで通す1件と、キャンセルまで通す1件で足りる</budoux-ja></li>
+            <li><budoux-ja>カート内から注文前への戻りは、前者の途中に入れる</budoux-ja></li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote"></div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>K3の第2問: カバレッジの計算</budoux-ja></h2>
+      <div class="cols-2">
+        <div class="col">
+          <p class="lead" data-allow-period><budoux-ja>動画プレイヤーの状態遷移図がある。次の2つのテストケースを実行したとき、有効遷移カバレッジは何%か。</budoux-ja></p>
+          <ol class="bullets">
+            <li><budoux-ja>A. 40%</budoux-ja></li>
+            <li><budoux-ja>B. 60%</budoux-ja></li>
+            <li><budoux-ja>C. 80%</budoux-ja></li>
+            <li><budoux-ja>D. 100%</budoux-ja></li>
+          </ol>
+        </div>
+        <div class="col">
+          <svg viewBox="0 0 820 290" width="100%" role="img" aria-label="動画プレイヤーの状態遷移図" style="max-height:100%;">
+            <defs>
+              <marker id="tip-v" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#dce3e9"/></marker>
+            </defs>
+            <g fill="none" stroke="#6ea8fe" stroke-width="3">
+              <rect x="20" y="200" width="200" height="60" rx="12"/>
+              <rect x="310" y="10" width="200" height="60" rx="12"/>
+              <rect x="590" y="200" width="220" height="60" rx="12"/>
+            </g>
+            <g font-weight="700" text-anchor="middle" font-size="34" fill="#6ea8fe">
+              <text x="120" y="241">停止中</text>
+              <text x="410" y="51">再生中</text>
+              <text x="700" y="241">一時停止中</text>
+            </g>
+            <g stroke="#dce3e9" stroke-width="3" fill="none" marker-end="url(#tip-v)">
+              <path d="M110 198 L330 72"/>
+              <path d="M380 72 L190 198"/>
+              <path d="M440 72 L630 198"/>
+              <path d="M710 198 L490 72"/>
+              <path d="M588 230 L222 230"/>
+            </g>
+            <g font-size="28" fill="#dce3e9">
+              <text x="215" y="128" text-anchor="end">再生</text>
+              <text x="300" y="152" text-anchor="start">停止</text>
+              <text x="528" y="152" text-anchor="end">一時停止</text>
+              <text x="605" y="128" text-anchor="start">再生</text>
+              <text x="405" y="218" text-anchor="middle">停止</text>
+            </g>
+          </svg>
+          <table class="simple-table">
+            <caption><budoux-ja>実行したテストケース</budoux-ja></caption>
+            <thead><tr><th><budoux-ja>番号</budoux-ja></th><th><budoux-ja>停止中から始める操作</budoux-ja></th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td><budoux-ja>再生、一時停止、再生</budoux-ja></td></tr>
+              <tr><td>2</td><td><budoux-ja>再生、停止</budoux-ja></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>K3の第2問の解答: C</budoux-ja></h2>
+      <div class="split-stack">
+        <div class="split-pane accent">
+          <span class="split-tag"><budoux-ja>正解: C</budoux-ja></span>
+          <p class="split-text"><budoux-ja>80%</budoux-ja></p>
+        </div>
+        <div class="split-pane warn">
+          <span class="split-tag"><budoux-ja>解説</budoux-ja></span>
+          <ul class="bullets">
+            <li><budoux-ja>テストケース1は、停止中から再生中、再生中から一時停止中、一時停止中から再生中の3本</budoux-ja></li>
+            <li><budoux-ja>テストケース2の停止中から再生中は、同じ遷移なので数え直さない</budoux-ja></li>
+            <li><budoux-ja>再生中から停止中が加わり、通した遷移は異なる4本</budoux-ja></li>
+            <li><budoux-ja>4本を5本で割ると80%、延べ5本で数えると100%になる誤り</budoux-ja></li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote"></div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>状態遷移テストで持ち帰る要点</budoux-ja></h2>
+      <div class="content-center">
+        <div class="minimal-list">
+          <div class="minimal-item accent">
+            <div class="minimal-num">1</div>
+            <div class="minimal-content">
+              <h3 class="minimal-title"><budoux-ja>状態表で無効な遷移まで洗い出す</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>状態遷移図に描かれない無効な遷移は、状態表の空のセルが示す</budoux-ja></p>
+            </div>
+          </div>
+          <div class="minimal-item accent">
+            <div class="minimal-num">2</div>
+            <div class="minimal-content">
+              <h3 class="minimal-title"><budoux-ja>まず有効遷移カバレッジ100%を目指す</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>最も広く使われている基準で、全状態カバレッジも満たす</budoux-ja></p>
+            </div>
+          </div>
+          <div class="minimal-item accent">
+            <div class="minimal-num">3</div>
+            <div class="minimal-content">
+              <h3 class="minimal-title"><budoux-ja>無効な遷移は1つのテストケースに1つ</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>欠陥のマスキングを避け、原因を切り分ける</budoux-ja></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <div class="footnote">
+        </div>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>参考文献</budoux-ja></h2>
+      <ol class="references">
+        <li>
+          <div>
+            <budoux-ja data-keep-space>JSTQB「テスト技術者資格制度 Foundation Level シラバス Version 2023V4.0.J02」</budoux-ja>
+            <div class="ref-meta">https://jstqb.jp/dl/JSTQB-SyllabusFoundation_VersionV40.J02.pdf</div>
+          </div>
+        </li>
+      </ol>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number"></span>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  // ページ番号(x / 合計)をスライド枚数の増減に合わせて自動更新する
+  (function () {
+    var slides = document.querySelectorAll('.slide');
+    var total = slides.length;
+    slides.forEach(function (slide, i) {
+      var el = slide.querySelector('.page-number');
+      if (el) el.textContent = (i + 1) + ' / ' + total;
+    });
+  })();
+</script>
+</body>
+</html>

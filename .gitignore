@@ -13,4 +13,3 @@ public.pem
 /.wrangler/
 /infra/cdk.out/
 /web/static/content/slides/*.md
-/web/static/og/slides/*.png

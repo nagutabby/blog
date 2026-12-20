@@ -1,9 +1,8 @@
-# pre-commit: コミットするmjsを検査する。CIでも `lefthook run pre-commit --all-files --force` で全mjsに同じ検査を行う
+# pre-commit: 全commitでmjsのテストを実行し、commitするmjsの構文を検査する。CIでも `lefthook run pre-commit --all-files --force` で同じ検査を行う
 pre-commit:
   jobs:
     - name: mjs-syntax
       glob: "web/scripts/*.mjs"
       run: node --check {staged_files}
     - name: mjs-tests
-      glob: "web/scripts/*.mjs"
-      run: cd web && pnpm exec vitest related --run --passWithNoTests $(printf '%s\n' {staged_files} | sed 's#^web/##')
+      run: cd web && pnpm exec vitest run .test.mjs

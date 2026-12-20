@@ -4,7 +4,7 @@
 
 `web/static/content/templates/slide.html` をHTML全体のコピー元にする。CSS・レイアウト・budoux-ja読み込みを変更しない。
 
-使えるスライド種別は、表紙 (`.slide--cover`)、1カラム (`.cols-1`)、2カラム (`.cols-2`)、比較 (`.compare`)、コード (`.code-block`)、表 (`table.simple-table`)、フロー図 (`.flow-diagram`/`.flow-chain`/`.flow-compare`/`.flow-converge`/`.bar-chart`)、カード代替 (`.minimal-list`/`.split-stack`/`.chat-thread`/`.sticky-board`)、高橋メソッド風 (`.slide--impact`)、参考文献 (`ol.references`)。1枚目は表紙、最終ページは参考文献とし、他は内容に必要なものだけを選ぶ。`.slide--impact` は1デッキに1〜2回まで。
+使えるスライド種別は、表紙 (`.slide--cover`)、1カラム (`.cols-1`)、2カラム (`.cols-2`)、比較 (`.compare`)、コード (`.code-block`)、表 (`table.simple-table`)、フロー図 (`.flow-diagram`/`.flow-chain`/`.flow-compare`/`.flow-converge`/`.bar-chart`)、カード代替 (`.minimal-list`/`.split-stack`/`.chat-thread`/`.sticky-board`)、数値の縦積み (`.stat-rows`、上から下へ読ませるまとめ・数値の列挙)、高橋メソッド風 (`.slide--impact`)、参考文献 (`ol.references`)。1枚目は表紙、最終ページは参考文献とし、他は内容に必要なものだけを選ぶ。`.slide--impact` は1デッキに1〜2回まで。
 
 見出し直後の本文配置には次のクラスを使う。これらの `gap` は内容ごとに異なるため、必要なら `style="gap:Npx"` で指定する。`.slide-inner`/`.cols-1` の `gap` と別階層なので二重加算にはならない。
 

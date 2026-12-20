@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<!--
+  スライドテンプレート
+
+  想定用途:
+  - このHTMLを web/static/content/slides/<id>.html として配置する。
+  - 1スライド = 1つの .slide 要素 = 印刷1ページ = 1920x1080px。
+  - .slide の直下は .cols-1(1カラム)または .cols-2(2カラム)を選ぶ。
+  - 画像は <img> (写真・図表など実ファイルを差し替える用途)と <svg> (アイコン・装飾などコード側で完結する図形)を使い分ける。
+    <img>のsrcは現状すべてサンプルのSVG(data:image/svg+xml、外部ファイル無し)をプレースホルダーとして
+    埋め込んでいる。実際のスライド作成時は実写真・実図表のファイルパスに差し替える。
+  - figure img は object-fit: contain(cover にしない)。理由: 配置先(1カラムの横長figureと
+    2カラムの縦長figureなど)でコンテナの縦横比がまちまちなため、cover だと画像側の縦横比次第で
+    上下・左右が見切れることがある。containなら常に画像全体が収まる。border/backgroundも持たせない
+    (画像自体を囲う枠・地色を作らない方針、これも「カード」を避ける設計方針の一部)。
+    自作のプレースホルダーSVGを描くときは、画像全体を覆う背景矩形(fill="...")を入れない
+    (containで余白が出ても透過なのでスライド本体の背景と自然に馴染む)。
+  - キャプションの位置: 表(table.simple-table)は<caption>を上(caption-side: top)、
+    図(figure)は<figcaption>を下(img直後に記述するだけでよい)に配置する。この位置関係は固定。
+  - 1枚目は表紙(タイトルを含む)、最終ページは参考文献であること。
+  - ここに書かれている見出し・本文・参考文献はすべてプレースホルダーなので、実際のスライド作成時に差し替える。
+  - デザイン方針: 背景は単色(パターン・グラデーションなし)、
+    強調はテキスト・番号・アクセントカラー(--color-accent/--color-accent-2)のみで最小限に装飾する。
+    原則として枠線・背景色・角丸・影で囲う「カード」型のUIは使わない(AI生成コンテンツによくある
+    表現のため)。区切りは罫線(border)のみで行うのが基本。
+    例外として、3〜4個の並列項目を一覧化したいスライド(例: 課題の一覧、まとめ)に限り、
+    `.card-grid`/`.card`(+`.card--warn`/`.card--accent`修飾子)のフラットなカードUIを使ってよい。
+    影(box-shadow)は付けない・グラデーションも使わない・1スライド1箇所程度に留める
+    (多用すると単調な「AIスライド感」が強まるため、フロー図・比較・まとめ表など他の表現で
+    済む場合はそちらを優先する)。
+  - .slide--impact は高橋メソッド(高橋征義氏が考案した、巨大な文字数文字〜1行だけで
+    構成するプレゼン手法)風の強調スライド。図・画像・装飾は入れず、聴衆の注意を引きたい
+    一言や話の転換点にのみ使う。多用すると効果が薄れるため、ここぞという箇所に絞ること。
+  - 日本語の見出し・本文はすべて <budoux-ja> で囲み、文節単位の自然な位置で改行する
+    (BudouX、全ブラウザ対応)。コード例(.code-block)は対象外。
+    本体は vendor/budoux-ja.min.js としてリポジトリ内に配置済み(CDNは使わない、オフラインのPDF化環境でも動作する)。
+    バージョンを上げる場合は https://cdn.jsdelivr.net/npm/budoux@<version>/bundle/budoux-ja.min.js から
+    再取得してこのファイルを置き換える。
+  - 概念図・フロー図・簡単なチャートは、**HTML/CSS(flexbox)で直接組む**のが第一選択。
+    `.flow-diagram`/`.flow-chain`/`.flow-compare`/`.flow-converge`/`.bar-chart` を使うと、
+    本文(lead/bullets)と全く同じフォント・配色・文字サイズで図が組め、外部画像やJSレンダリングに
+    依存しない(このテンプレート内の各コンポーネントのCSSコメントと使用例スライドを参照)。
+    ノードの色は `.muted`(過去の型・停滞・前提)/`.accent`(経験主義・適応・成功)/
+    `.warn`(壁・警告・違和感)の3トーンで統一する。
+    自作の幾何学図形SVG(「それっぽいが意味の伝わらない図」になりがち)や、外部レンダリング
+    サービスへの依存(文字が小さくなる、配色がテーマと合わない、オフラインで表示されない等の
+    問題が過去に発生した)は避ける。HTML/CSSで表現しきれないほど複雑な図が必要な場合は、
+    図を簡略化するか内容を複数スライドに分割する(外部サービスへのフォールバックは用意しない)。
+    単なる装飾アイコン(人物・鍵・虫眼鏡など、関係性を持たない単一概念)は図自体を入れない
+    選択肢を優先する(分量・改行の目安の項を参照)。
+  - 矢印(`.arrow`/`.step-arrow`等)には意味的な色を付けない。常にmutedグレーで
+    統一し、色分けが必要な場合はnode/テキスト側の`.accent`/`.warn`で表現する(矢印まで色分けすると
+    煩雑になり、かえって読み取りにくくなった経緯がある)。
+  - 実データのスクリーンショット(Slack・チャットツール・Notion等)を貼る前に、`.chat-thread`
+    (発言と本音のギャップ)や`.sticky-board`(付箋ボードの再現)で要点だけ再構成できないか検討する。
+    実画像は詳細情報がノイズになったり、写り込んだ社内の固有名詞・実名・実データが社外公開前の
+    レビューで指摘され差し替えになりやすい。使う場合も、個人名は必ず加工して不可読にする。
+  - `.card-grid`(カード)や`.compare`(2カラム対比)が単調に感じる場合、`.minimal-list`(罫線区切りの
+    番号リスト)や`.split-stack`(上下分割)への置き換えも検討する。
+    いずれも「カードを避ける」という基本方針の範囲内の代替案であり、新たな例外を作るものではない。
+  - 日本語フォントはNoto Sans JPを自前で同梱する(推奨)。Hiragino/Yu GothicはOS依存のため、
+    ヘッドレスChromeでのPDF化環境によっては日本語が表示されないリスクがある。完成後にSKILL.mdの
+    「日本語フォントの同梱」の手順でサブセット化し、vendor/に配置する。
+  - `.slide-inner`/`.cols-1`/`.cols-2`直下の要素間の間隔は、それぞれの`gap`に一本化されている。
+    見出し(h2)に限らず、直下のどの子要素にも`style="margin: ...px 0;"`のようなインライン余白を
+    追加しない(gapと二重に加算され、スライドごとに間隔がずれる不具合の原因になる)。
+    `web/scripts/validate-slide-layout.mjs`がこの間隔の統一性を検証する。
+-->
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>条件式のテストカバレッジを学んでみた</title>
+<!-- 発表日と絵文字は必須(スライド一覧のカード・詳細ヘッダー・OGP画像に使われる)。空のまま・プレースホルダーのままだと
+     `node web/scripts/validate-slide-metadata.mjs <このHTML>` がNGにする。
+     date : 発表日(YYYY-MM-DD)。実在する日付にする。
+     emoji: 内容に合う絵文字を1つ。Fluent Emoji Flatで表示できるものだけ使える(検証スクリプトが確認する)。 -->
+<meta name="date" content="2026-12-21">
+<meta name="emoji" content="🔀">
+<script src="vendor/budoux-ja.min.js"></script>
+<style>
+  /* Noto Sans JPの自前同梱(推奨)。CDN不使用、オフラインのPDF化環境でも動作させるため。
+     Hiragino(macOS)/Yu Gothic(Windows)はヘッドレスChromeでのPDF化環境(Linux等)に
+     入っていないことがあり、フォールバック任せだと文字化け・トウフ文字のリスクがある。
+     実際のスライド作成時は、完成したHTMLで使われている文字だけをfontToolsでサブセット化し、
+     vendor/NotoSansJP-Regular.woff2 / -Bold.woff2 として配置する
+     (手順はSKILL.mdの「日本語フォントの同梱」を参照)。ファイルが無ければ下記@font-faceは
+     静かに読み込み失敗し--font-sansの次の候補にフォールバックするだけなので、
+     配置前のテンプレート単体プレビューでも問題は起きない。 */
+  @font-face {
+    font-family: "Noto Sans JP";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("vendor/NotoSansJP-Regular.woff2") format("woff2");
+  }
+  @font-face {
+    font-family: "Noto Sans JP";
+    font-style: normal;
+    font-weight: 700 900;
+    font-display: swap;
+    src: url("vendor/NotoSansJP-Bold.woff2") format("woff2");
+  }
+
+  :root {
+    --slide-w: 1920px;
+    --slide-h: 1080px;
+    --color-bg: #12161b;
+    --color-bg-elevated: #1c232b;
+    --color-text: #f3f5f6;
+    --color-text-muted: #dce3e9;
+    --color-accent: #6ea8fe;
+    --color-accent-soft: rgba(110, 168, 254, 0.18);
+    --color-accent-2: #f0a35e;
+    --color-accent-2-soft: rgba(240, 163, 94, 0.18);
+    --color-border: rgba(255, 255, 255, 0.12);
+    --radius: 12px;
+    --font-sans: "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic",
+      -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #05070a;
+    font-family: var(--font-sans);
+    color: var(--color-text);
+    /* <budoux-ja> で囲めていない箇所のための保険(Chromium系のみ対応、未対応ブラウザは無視されnormalにフォールバックする) */
+    line-break: strict;
+    word-break: auto-phrase;
+  }
+
+  /* 画面プレビュー用: スライドを縦に並べて表示する */
+  .deck {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 48px;
+    padding: 48px 0;
+  }
+
+  .slide {
+    position: relative;
+    width: var(--slide-w);
+    height: var(--slide-h);
+    background: var(--color-bg);
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    flex-shrink: 0;
+  }
+
+  .slide-inner {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 56px; /* 直下の子要素間の間隔。個別の子要素(h2に限らない)にmargin-top/bottomを持たせると
+                  .cols-1併用時に二重に加算されるため、間隔はここ(単一のgap)に一本化する。
+                  個別スライドでの上書き(インラインstyle)はしない */
+    padding: 96px 120px;
+    z-index: 1;
+  }
+
+  /* 1カラム/2カラム */
+  .cols-1 {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 56px; /* .slide-innerと同じ値にする(併用時にどちらが勝っても同じ結果になるようにする) */
+    min-height: 0;
+  }
+
+  .cols-2 {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 72px; /* 直下の子要素(.col等)にmargin-top/bottomを追加しない(.slide-inner/.cols-1と同じ理由) */
+    min-height: 0;
+  }
+
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-height: 0;
+  }
+
+  h1, h2, h3, h4, h5, p, ul, ol { margin: 0; }
+
+  /*
+    見出しのフォントサイズはh1〜h5で一括指定する(個別要素へのインラインstyleでの上書きはしない)。
+    h1は表紙タイトルと高橋メソッド風スライドの文字列の両方で使う最大サイズ。
+  */
+  h1 { font-size: 72px; font-weight: 800; line-height: 1.3; }
+  h2 { font-size: 56px; font-weight: 700; line-height: 1.3; }
+  h3 { font-size: 38px; font-weight: 700; line-height: 1.3; }
+  h4 { font-size: 32px; font-weight: 700; line-height: 1.4; }
+  h5 { font-size: 26px; font-weight: 700; line-height: 1.4; }
+
+  .slide-subtitle {
+    font-size: 34px;
+    font-weight: 400;
+    color: var(--color-text-muted);
+    line-height: 1.6;
+  }
+
+  .lead {
+    font-size: 36px;
+    line-height: 1.7;
+    color: var(--color-text-muted);
+  }
+
+  /* 見出しほどではないが目立たせたい1行(自己紹介の名前、締めの一言など)に使う。
+     都度インラインstyleでfont-weight/line-heightを書かない */
+  .emphasis-text {
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1.6;
+    color: var(--color-text);
+  }
+
+  .cover-meta {
+    font-size: 28px;
+    color: var(--color-text-muted);
+  }
+
+  ul.bullets, ol.bullets {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    font-size: 34px;
+    line-height: 1.6;
+  }
+
+  ul.bullets li, ol.bullets li {
+    position: relative;
+    padding-left: 44px;
+  }
+
+  ul.bullets li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: calc(0.8em - 8px); /* 1行目(line-height 1.6)の上下中央 */
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--color-text);
+  }
+
+  /* min-height: 0 が無いとflexアイテムとしての自動最小サイズが効き、親(.cols-1)の高さが
+     足りないときにfigureが縮まず1カラム最下部が見切れる(フォントサイズを上げた際に発生した不具合) */
+  figure { margin: 0; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+
+  figure img {
+    width: 100%;
+    max-height: 280px;
+    /* object-fit: contain(cover にしない)で、画像側の縦横比がどんな比率でも中身が見切れないようにする */
+    object-fit: contain;
+  }
+
+  /* 図表はHTML/CSSで直接組み、本文と同じフォント・色・サイズを共有する(外部画像・JSレンダリングに依存しない) */
+  .flow-diagram {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    min-height: 0;
+  }
+  .flow-diagram.inline { flex: none; height: 220px; }
+
+  .flow-chain {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    font-size: 46px;
+    font-weight: 800;
+  }
+  .flow-chain .node.muted { color: var(--color-text-muted); }
+  .flow-chain .node.accent { color: var(--color-accent); }
+  .flow-chain .node.warn { color: var(--color-accent-2); }
+  .flow-chain .arrow,
+  .flow-chain .rel { font-size: 40px; font-weight: 400; color: var(--color-text-muted); }
+  /* 矢印には意味的な色を付けない。色分けはnode(テキスト)側の.accent/.warnで表現し、
+     矢印(接続線)は常にmutedグレーで統一する(過去に矢印まで色分けして煩雑になった経緯がある) */
+
+  /* 2要素の関係(A→B)を1行で示す。当てはまらない/委ねる? のような短い注釈をcaptionに添える */
+  .flow-relation { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .flow-caption { font-size: 24px; color: var(--color-text-muted); }
+
+  /* 「誤解していた向き」vs「気づいた向き」のような2〜3行の対比。罫線区切りのみでカード化しない */
+  .flow-compare { display: flex; flex-direction: column; width: 100%; }
+  .flow-compare-row { display: flex; align-items: center; gap: 48px; padding: 28px 0; }
+  .flow-compare-row + .flow-compare-row { border-top: 1px solid var(--color-border); }
+  .flow-compare-tag { font-size: 26px; font-weight: 700; width: 280px; flex-shrink: 0; }
+  .flow-compare-row.wrong .flow-compare-tag { color: var(--color-accent-2); }
+  .flow-compare-row.right .flow-compare-tag { color: var(--color-accent); }
+  .flow-compare-row .flow-chain { font-size: 48px; justify-content: flex-start; }
+  .flow-compare-row.wrong .node { color: var(--color-text-muted); }
+  .flow-compare-row.right .node { color: var(--color-accent); }
+  /* 矢印には意味的な色を付けない(上記.flow-chain .arrowと同じ理由) */
+
+  /* 複数要素が1つの結論に収束する図(例: 3つの壁→型への依存) */
+  .flow-converge { display: flex; align-items: center; gap: 56px; justify-content: center; }
+  .flow-converge-sources { display: flex; flex-direction: column; gap: 16px; font-size: 34px; font-weight: 700; color: var(--color-accent-2); text-align: right; }
+  .flow-converge-arrow { font-size: 48px; color: var(--color-text-muted); }
+  .flow-converge-target { font-size: 52px; font-weight: 800; color: var(--color-accent-2); }
+
+  /* 棒グラフ。文字サイズは本文(lead/bullets)と同じ基準を使う(小さすぎて読めない状態を避ける) */
+  .bar-chart {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 72px;
+    padding-bottom: 4px;
+    border-bottom: 2px solid var(--color-text-muted);
+  }
+  .bar-chart-col { display: flex; flex-direction: column; align-items: center; gap: 16px; height: 100%; justify-content: flex-end; width: 150px; }
+  .bar-chart-value { font-size: 32px; font-weight: 700; color: var(--color-text); }
+  .bar-chart-bar { width: 100%; background: var(--color-accent); }
+  .bar-chart-bar.warn { background: var(--color-accent-2); }
+  .bar-chart-label { font-size: 26px; color: var(--color-text-muted); margin-top: 8px; }
+
+  /* 見出しは上部に残したまま、後続の要素だけを残り余白に配置するための入れ子
+     (.slide-footer の margin-top: auto に自由空間を奪われないよう、flex: 1 で先取りする)。
+     用途に応じて.content-center/.content-middle/.content-startを使い分ける。
+     いずれもgapは内容ごとに異なるため固定値を持たせず、各スライドでstyle="gap:Npx"を指定する
+     (これは.slide-inner/.cols-1のgapとは別階層の単一指定なので二重加算にはならない) */
+
+  /* 上下左右中央。図解(flow-diagram)や単一の強調ステートメントなど、画面全体の中心に置きたい場合に使う */
+  .content-center {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+  }
+
+  /* 上下中央のみ。横方向は中央寄せせず、本文は左寄せのまま読ませたい場合に使う */
+  .content-middle {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    text-align: left;
+    min-height: 0;
+  }
+
+  /* 中央寄せなし(上詰め・左寄せ)。リード文+箇条書きなど、本文を上から順に読ませる既定として使う */
+  .content-start {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    text-align: left;
+    min-height: 0;
+  }
+
+  /* 例外的に許容するフラットなカードUI(3〜4個の並列項目の一覧のみ、影・グラデーションなし) */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+    width: 100%;
+  }
+
+  .card {
+    background: var(--color-bg-elevated);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* 左アクセントボーダーのみで種別を示す(背景色を変えたり影を足したりしない) */
+  .card--warn { border-left: 6px solid var(--color-accent-2); }
+  .card--accent { border-left: 6px solid var(--color-accent); }
+
+  .card-header { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 14px;
+    border-radius: var(--radius);
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .badge--warn { background: var(--color-accent-2-soft); color: var(--color-accent-2); }
+  .badge--accent { background: var(--color-accent-soft); color: var(--color-accent); }
+
+  .card-title { font-size: 36px; font-weight: 700; color: var(--color-text); line-height: 1.3; }
+  .card-body { font-size: 28px; color: var(--color-text-muted); line-height: 1.5; }
+
+  /* =========================================================
+     カード代替案(抽象的なカード+矢印に偏りすぎた/実データのスクリーンショットを
+     貼りたくないときの追加コンポーネント。詳細な使い分けはSKILL.md参照)
+     ========================================================= */
+
+  /* 罫線区切りの番号リスト。3〜4項目の一覧を.card-gridより軽い見た目で並べたいときに使う */
+  .minimal-list { display: flex; flex-direction: column; width: 100%; border-top: 1px solid var(--color-border); }
+  .minimal-item { display: flex; align-items: center; gap: 48px; padding: 32px 24px; border-bottom: 1px solid var(--color-border); }
+  .minimal-num { font-size: 40px; font-weight: 700; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+  .minimal-content { display: flex; flex-direction: column; gap: 8px; }
+  .minimal-title { font-size: 36px; font-weight: 700; color: var(--color-text); }
+  .minimal-desc { font-size: 28px; color: var(--color-text-muted); }
+
+  /* 上下分割。1カラムの本文を上下2つの領域に分け、上から下へ読ませる(問題→解説、変更前→変更後、原因→結果など)。
+     領域は罫線だけで区切り、左にタグ(色で役割を示す)、右に内容(.split-text または ul.bullets)を置く */
+  .split-stack { display: flex; flex-direction: column; width: 100%; }
+  .split-pane { display: flex; align-items: flex-start; gap: 56px; padding: 40px 0; }
+  .split-pane + .split-pane { border-top: 1px solid var(--color-border); }
+  .split-pane > :not(.split-tag) { flex: 1; min-width: 0; }
+  .split-tag { flex: 0 0 280px; padding-top: 6px; font-size: 26px; font-weight: 700; letter-spacing: 0.1em; }
+  .split-pane.warn .split-tag { color: var(--color-accent-2); }
+  .split-pane.accent .split-tag { color: var(--color-accent); }
+  .split-text { font-size: 36px; font-weight: 700; line-height: 1.5; color: var(--color-text); }
+
+  /* チャット吹き出し。「心の中で思っていたこと」と「実際の発言・行動」のギャップを見せたいときに使う。
+     .chat-plain(地の文、箱なし)は思考・前提の描写に、.chat-bubble.said(塗りつぶし)は
+     実際の発言・行動の描写に使う分担とする(両方を吹き出し化すると尖った形状同士がぶつかり合い
+     読みにくくなった経緯がある)。実データ(Slack等)のスクリーンショットを貼るより、
+     要点を再構成したこちらの方が個人情報・社内情報のリスクが無く、社外公開前レビューでも
+     指摘を受けにくい。 */
+  .chat-thread { display: flex; flex-direction: column; gap: 32px; width: 100%; }
+  .chat-item { display: flex; flex-direction: column; gap: 10px; max-width: 78%; }
+  .chat-item.thought { align-self: flex-start; align-items: flex-start; }
+  .chat-item.said { align-self: flex-end; align-items: flex-end; }
+  .chat-label { display: block; font-size: 24px; font-weight: 700; letter-spacing: 0.04em; }
+  .chat-item.thought .chat-label { color: var(--color-text-muted); }
+  .chat-item.said .chat-label { color: var(--color-accent-2); }
+  .chat-plain { color: var(--color-text-muted); font-size: 30px; font-weight: 700; line-height: 1.5; }
+  .chat-bubble { position: relative; padding: 24px 32px; font-size: 30px; font-weight: 700; line-height: 1.5; border-radius: var(--radius); }
+  /* 実際の発言(黄色背景)のみ、塗りつぶし+skewさせた尻尾で吹き出しらしい尖った形状にする。
+     破線アウトラインの吹き出し(.chat-plainは箱を持たないため対象外)を今後追加する場合、
+     尻尾は付けない(尖った形状は塗りつぶしの吹き出しのみの表現とする)。 */
+  .chat-bubble.said {
+    margin-right: 24px;
+    background-color: var(--color-accent-2);
+    color: #2b2013;
+  }
+  .chat-bubble.said::after {
+    content: "";
+    position: absolute;
+    top: 35%;
+    right: 0;
+    border-style: solid;
+    border-width: 0 0 20px 20px;
+    border-color: transparent transparent transparent var(--color-accent-2);
+    translate: 100% calc(-50% - 0.4px);
+    transform: skew(0, -10deg);
+    transform-origin: left;
+  }
+
+  /* 付箋UI。レトロスペクティブ(KPT等)やブレインストーミングの内容を再現したいときに使う。
+     実データのスクリーンショットは、詳細情報がノイズになったり、写り込んだ社内の固有名詞・実名が
+     社外公開前レビューで指摘されやすい。要点だけを抽出しこの付箋UIで表現する方が安全で読みやすい。 */
+  .sticky-board { display: flex; align-items: center; justify-content: center; gap: 64px; width: 100%; flex-wrap: wrap; }
+  .sticky-note {
+    width: 380px;
+    min-height: 220px;
+    padding: 32px 28px;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.45;
+    color: #2b2013;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .sticky-note-tag { font-size: 24px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px; opacity: 0.6; }
+  .sticky-note.warn { background: #f2c9a0; transform: rotate(-3deg); }
+  .sticky-note.accent { background: #b4cdf5; transform: rotate(2deg); }
+
+  figcaption {
+    font-size: 26px;
+    color: var(--color-text-muted);
+  }
+
+  /* 比較・対比: 罫線区切りの2カラム(枠・背景を持つ「カード」にはしない) */
+  .compare {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: 0;
+  }
+
+  .compare-item {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 0 64px;
+  }
+
+  .compare-item:first-child { padding-left: 0; }
+  .compare-item:last-child { padding-right: 0; }
+  .compare-item + .compare-item { border-left: 1px solid var(--color-border); }
+
+  .compare-label {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--color-accent);
+    text-transform: uppercase;
+  }
+
+  .compare-item .icon { color: var(--color-accent); }
+  /* 比較・数値リスト・番号リストの中で2文以上を書くときの箇条書き(本文の箇条書きより小さく、最小30pxを守る) */
+  .compare-item ul.bullets, .stat-item ul.bullets, .stat-row-body ul.bullets, .minimal-content ul.bullets, .split-pane ul.bullets {
+    font-size: 30px;
+    line-height: 1.6;
+    gap: 12px;
+    color: var(--color-text-muted);
+  }
+  .compare-item ul.bullets li, .stat-item ul.bullets li, .stat-row-body ul.bullets li, .minimal-content ul.bullets li, .split-pane ul.bullets li { padding-left: 36px; }
+  .compare-item ul.bullets li::before, .stat-item ul.bullets li::before, .stat-row-body ul.bullets li::before, .minimal-content ul.bullets li::before, .split-pane ul.bullets li::before {
+    top: calc(0.8em - 6px);
+    width: 12px;
+    height: 12px;
+  }
+
+  .compare-item p { font-size: 30px; line-height: 1.6; color: var(--color-text-muted); }
+
+  /* 2つ目の選択肢(B)はアクセントカラーを変え、対比であることを色でも表す */
+  .compare-item + .compare-item .compare-label,
+  .compare-item + .compare-item .icon {
+    color: var(--color-accent-2);
+  }
+
+  /* まとめ: 大きなナンバリングを使った罫線区切りの3カラム */
+  .stat-list {
+    flex: 1;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr; /* 項目数がそのまま列数になる(2項目なら2列、3項目なら3列) */
+    min-height: 0;
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 32px 56px 0;
+    border-top: 2px solid var(--color-accent);
+  }
+
+  .stat-item:first-child { padding-left: 0; }
+  .stat-item:last-child { padding-right: 0; }
+  .stat-item + .stat-item { border-left: 1px solid var(--color-border); }
+
+  .stat-number {
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--color-text-muted);
+    letter-spacing: 0.05em;
+  }
+
+  .stat-item p { font-size: 30px; line-height: 1.6; color: var(--color-text-muted); }
+
+  /* まとめ・数値の縦積み版。聴衆が上から下へ読むときは、横並びの .stat-list ではなくこちらを使う。
+     左に大きな数字(番号または値)、右に見出し(h3)と箇条書きを置き、行は罫線のみで区切る。
+     直下の子要素にインラインのmargin/gapを足さない(.slide-inner/.cols-1のgapに一本化されている) */
+  .stat-rows {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    border-top: 2px solid var(--color-accent);
+  }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    align-items: center;
+    column-gap: 48px;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .stat-row .stat-number {
+    font-size: 64px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--color-accent);
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-row-body { display: flex; flex-direction: column; gap: 8px; }
+
+  /* コード例: 罫線(左のアクセント線)のみで区切り、背景色で囲う「カード」にはしない */
+  .code-block {
+    flex: 1;
+    margin: 0;
+    padding: 8px 0 8px 40px;
+    border-left: 3px solid var(--color-accent);
+    overflow: auto;
+    font-family: ui-monospace, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace;
+    font-size: 32px;
+    line-height: 1.7;
+    color: var(--color-text);
+    white-space: pre;
+  }
+
+  .code-keyword { color: var(--color-accent); font-weight: 600; }
+
+  /* 表の例: 背景色・角丸は使わず、横罫線・縦罫線・ヘッダー下線のみで構成する */
+  /* 幅は文字数に応じて決め、最大でも親の幅(100%)まで。左右中央に置く(auto marginでflexのstretchも無効になる) */
+  table.simple-table {
+    width: auto;
+    max-width: 100%;
+    margin-inline: auto;
+    border-collapse: collapse;
+    font-size: 32px;
+  }
+
+  /* 表のキャプションは上、図(figcaption)のキャプションは下(既にimg直後の記述順で下になる) */
+  table.simple-table caption {
+    caption-side: top;
+    text-align: left;
+    padding-bottom: 20px;
+    font-size: 26px;
+    color: var(--color-text-muted);
+  }
+
+  table.simple-table th, table.simple-table td {
+    text-align: left;
+    padding: 24px 32px;
+    border-bottom: 1px solid var(--color-border);
+    border-right: 1px solid var(--color-border);
+  }
+
+  table.simple-table th:last-child, table.simple-table td:last-child { border-right: none; }
+
+  table.simple-table th {
+    color: var(--color-accent);
+    font-weight: 700;
+    border-bottom: 2px solid var(--color-accent);
+  }
+
+  /* 1列目(項目名)以外は数値列として右寄せにする */
+  table.simple-table th:not(:first-child), table.simple-table td:not(:first-child) {
+    text-align: right;
+  }
+
+  table.simple-table th:first-child, table.simple-table td:first-child { padding-left: 0; }
+  table.simple-table th:last-child, table.simple-table td:last-child { padding-right: 0; }
+
+  .slide-footer {
+    align-self: stretch;
+    margin-top: auto;
+    padding-top: 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 24px;
+    color: var(--color-text-muted);
+  }
+
+  .page-number::before { content: ""; }
+
+  /*
+    ページ番号は出典欄の高さ(行数)に左右されないよう、スライド右下に固定する。
+    .slide-footer の align-items: center のままだと、出典欄が複数行になったときに
+    ページ番号が縦方向にずれる。
+  */
+  .page-number {
+    position: absolute;
+    right: 120px;
+    bottom: 96px;
+    line-height: 35px;
+    white-space: nowrap;
+  }
+
+  /* 出典欄: フッターは1行に収める(出典は1件、URLは参考文献だけに書く)。右端はページ番号の幅だけ空ける */
+  .footnote { flex: 1; padding-right: 200px; }
+
+  /* 出典欄のURL: 途中で折り返さず、収まらなければURLごと次の行へ送る */
+  .src-url { display: inline-block; white-space: nowrap; }
+
+  .footnote a, ol.references a { color: inherit; }
+
+  /*
+    上下左右中央に配置したい内容(表紙・高橋メソッド風スライド)専用のラッパー。
+    .slide-footer とは別の入れ子(flex:1)にすることで、footerのmargin-top:autoに
+    自由空間を奪われず、この中の要素だけが上下左右の中央に来るようにしている。
+  */
+  .cols-1--centered {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+
+  /*
+    .slide--cover(表紙)/.slide--impact(高橋メソッド風の強調スライド、巨大な文字数〜1行だけで
+    構成し図・画像・装飾は使わない)は背景色を持たない意味的なマーカーで、専用のCSSルールは無い。
+    通常スライドとの見た目の違いは.cols-1--centeredによる中央大文字レイアウトと内容そのもので
+    表現する。
+  */
+
+  /* 参考文献スライドの見た目 */
+  ol.references {
+    list-style: none;
+    counter-reset: ref;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    font-size: 32px;
+    line-height: 1.6;
+  }
+
+  ol.references li {
+    counter-increment: ref;
+    display: flex;
+    gap: 20px;
+  }
+
+  ol.references li::before {
+    content: "[" counter(ref) "]";
+    flex-shrink: 0;
+    font-weight: 700;
+    color: var(--color-accent);
+  }
+
+  ol.references .ref-meta {
+    color: var(--color-text-muted);
+    font-size: 26px;
+    overflow-wrap: anywhere; /* 長いURLは途中で折り返す */
+  }
+
+  /* 件数が多く1枚に収まらない参考文献は、ol に references--grid を足して2カラムにする */
+  ol.references--grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 48px;
+    font-size: 28px;
+    line-height: 1.25;
+  }
+
+  ol.references--grid .ref-meta { font-size: 24px; }
+
+  @media print {
+    html, body { background: var(--color-bg); }
+
+    .deck { padding: 0; gap: 0; }
+
+    .slide {
+      box-shadow: none;
+      break-after: page;
+      page-break-after: always;
+    }
+
+    .slide:last-child {
+      break-after: auto;
+      page-break-after: auto;
+    }
+
+    /* 背景色・装飾SVGを印刷/PDF出力に反映させる */
+    * {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
+
+  @page {
+    size: 1920px 1080px;
+    margin: 0;
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <section class="slide slide--cover">
+    <div class="slide-inner cols-1">
+      <div class="cols-1 cols-1--centered">
+        <h1><budoux-ja>条件式のテストカバレッジを学んでみた</budoux-ja></h1>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>今日のゴール</budoux-ja></h2>
+      <div class="content-center">
+        <div class="minimal-list">
+          <div class="minimal-item accent">
+            <div class="minimal-num">1</div>
+            <div class="minimal-content">
+              <h3 class="minimal-title"><budoux-ja>基準の違い</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>ホワイトボックステストの主要なカバレッジ基準の違いが分かる</budoux-ja></p>
+            </div>
+          </div>
+          <div class="minimal-item accent">
+            <div class="minimal-num">2</div>
+            <div class="minimal-content">
+              <h3 class="minimal-title"><budoux-ja>基準の選択</budoux-ja></h3>
+              <p class="minimal-desc"><budoux-ja>複合条件にどの基準を使うかイメージできる</budoux-ja></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number">2 / 15</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>ホワイトボックステストとカバレッジ</budoux-ja></h2>
+      <div class="content-start" style="gap:32px;">
+        <p class="lead"><budoux-ja>内部構造に基づいてテストを設計する技法</budoux-ja></p>
+        <p class="emphasis-text"><budoux-ja data-keep-space>カバレッジ [%] = 網羅した要素数 ÷ 対象の総数 × 100</budoux-ja></p>
+        <ul class="bullets">
+          <li><budoux-ja>分母を文・分岐・条件のどれにするかで厳密さが変わる</budoux-ja></li>
+        </ul>
+      </div>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number">3 / 15</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>例題の複合条件</budoux-ja></h2>
+      <p class="lead"><budoux-ja>このコードに必要なテストケースは何パターンか</budoux-ja></p>
+      <pre class="code-block"><code><span class="code-keyword">if</span> A <span class="code-keyword">and</span> B:
+    do_something()</code></pre>
+      <ul class="bullets">
+        <li><budoux-ja>選ぶ基準によって答えが1、2、3、4パターンに変わる</budoux-ja></li>
+      </ul>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number">4 / 15</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>条件式まわりの基準</budoux-ja></h2>
+      <table class="simple-table">
+        <caption><budoux-ja>今日扱う6つの基準と網羅する対象</budoux-ja></caption>
+        <thead>
+          <tr><th><budoux-ja>基準</budoux-ja></th><th><budoux-ja>別名</budoux-ja></th><th><budoux-ja>網羅する対象</budoux-ja></th></tr>
+        </thead>
+        <tbody>
+          <tr><td><budoux-ja>ステートメント</budoux-ja></td><td><budoux-ja>C0、命令網羅</budoux-ja></td><td><budoux-ja>実行可能な文</budoux-ja></td></tr>
+          <tr><td><budoux-ja>ブランチ</budoux-ja></td><td><budoux-ja>C1、分岐網羅</budoux-ja></td><td><budoux-ja>判定の真と偽</budoux-ja></td></tr>
+          <tr><td><budoux-ja>コンディション</budoux-ja></td><td><budoux-ja>C2、条件網羅</budoux-ja></td><td><budoux-ja>個々の条件の真と偽</budoux-ja></td></tr>
+          <tr><td>DC/CC</td><td><budoux-ja>判定条件/条件網羅</budoux-ja></td><td><budoux-ja>判定と個々の条件の真と偽</budoux-ja></td></tr>
+          <tr><td>MC/DC</td><td><budoux-ja>改良条件/判定網羅</budoux-ja></td><td><budoux-ja>各条件の単独の影響</budoux-ja></td></tr>
+          <tr><td>MCC</td><td><budoux-ja>複合条件網羅</budoux-ja></td><td><budoux-ja>条件の全組み合わせ</budoux-ja></td></tr>
+        </tbody>
+      </table>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number">5 / 15</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>ステートメントカバレッジ</budoux-ja></h2>
+      <p class="lead"><budoux-ja>実行可能なすべての文を1回以上実行する基準</budoux-ja></p>
+      <div class="content-middle" style="gap:24px;">
+        <div class="flow-compare">
+          <div class="flow-compare-row right">
+            <span class="flow-compare-tag"><budoux-ja>実行される経路</budoux-ja></span>
+            <div class="flow-chain">
+              <span class="node">if A and B</span><span class="arrow">→</span>
+              <span class="node">True</span><span class="arrow">→</span>
+              <span class="node">do_something</span>
+            </div>
+          </div>
+          <div class="flow-compare-row wrong">
+            <span class="flow-compare-tag"><budoux-ja>実行されない経路</budoux-ja></span>
+            <div class="flow-chain">
+              <span class="node">if A and B</span><span class="arrow">→</span>
+              <span class="node">False</span><span class="arrow">→</span>
+              <span class="node">実行する文なし</span>
+            </div>
+          </div>
+        </div>
+        <ul class="bullets">
+          <li><budoux-ja>A=True、B=Trueの1パターンで100%に達する</budoux-ja></li>
+        </ul>
+      </div>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number">6 / 15</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>ブランチカバレッジ</budoux-ja></h2>
+      <p class="lead"><budoux-ja>すべての分岐を真と偽の両方で1回以上実行する基準</budoux-ja></p>
+      <table class="simple-table">
+        <caption><budoux-ja>例題で100%に達する最小の2パターン</budoux-ja></caption>
+        <thead>
+          <tr><th><budoux-ja>ケース</budoux-ja></th><th>A</th><th>B</th><th><budoux-ja>全体</budoux-ja></th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>True</td><td>True</td><td>True</td></tr>
+          <tr><td>2</td><td>False</td><td>False</td><td>False</td></tr>
+        </tbody>
+      </table>
+      <ul class="bullets">
+        <li><budoux-ja>ブランチを100%にすればステートメントも100%になる</budoux-ja></li>
+      </ul>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number">7 / 15</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner">
+      <h2><budoux-ja>ブランチカバレッジの盲点</budoux-ja></h2>
+      <p class="lead"><budoux-ja>正しい実装と誤った実装で結果が一致し、バグが見つからない</budoux-ja></p>
+      <table class="simple-table">
+        <caption><budoux-ja>ブランチカバレッジを満たす2パターンでの実行結果</budoux-ja></caption>
+        <thead>
+          <tr><th><budoux-ja>ケース</budoux-ja></th><th>A</th><th>B</th><th>if A and B</th><th>if A</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>True</td><td>True</td><td>True</td><td>True</td></tr>
+          <tr><td>2</td><td>False</td><td>False</td><td>False</td><td>False</td></tr>
+        </tbody>
+      </table>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number">8 / 15</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>コンディションカバレッジ</budoux-ja></h2>
+      <p class="lead"><budoux-ja>個々の条件が真と偽を1回以上とる基準</budoux-ja></p>
+      <div class="split-stack">
+        <div class="split-pane accent">
+          <span class="split-tag"><budoux-ja>最小の2パターン</budoux-ja></span>
+          <ul class="bullets">
+            <li><budoux-ja>A=True、B=False → 全体False</budoux-ja></li>
+            <li><budoux-ja>A=False、B=True → 全体False</budoux-ja></li>
+          </ul>
+        </div>
+        <div class="split-pane warn">
+          <span class="split-tag"><budoux-ja>落とし穴</budoux-ja></span>
+          <p class="split-text"><budoux-ja>全体が一度もTrueにならず、ブランチカバレッジを満たさない</budoux-ja></p>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number">9 / 15</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>DC/CCと見逃すバグ</budoux-ja></h2>
+      <p class="lead"><budoux-ja>判定全体と個々の条件の両方が真と偽をとる基準</budoux-ja></p>
+      <div class="flow-diagram inline">
+        <div class="flow-chain">
+          <span class="node accent">ブランチ</span><span class="rel">+</span>
+          <span class="node accent">コンディション</span><span class="rel">=</span>
+          <span class="node accent">DC/CC</span>
+        </div>
+      </div>
+      <ul class="bullets">
+        <li><budoux-ja>例題はブランチと同じ2パターンで満たす</budoux-ja></li>
+        <li><budoux-ja>if Aへの誤りは検出できない</budoux-ja></li>
+      </ul>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number">10 / 15</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>MCCと組み合わせ爆発</budoux-ja></h2>
+      <p class="lead"><budoux-ja>条件の真偽の組み合わせをすべて網羅し、if Aの誤りも検出できる基準</budoux-ja></p>
+      <div class="stat-rows">
+        <div class="stat-row">
+          <span class="stat-number">4</span>
+          <div class="stat-row-body">
+            <h3><budoux-ja>条件2個</budoux-ja></h3>
+            <ul class="bullets"><li><budoux-ja>2の2乗通り</budoux-ja></li></ul>
+          </div>
+        </div>
+        <div class="stat-row">
+          <span class="stat-number">8</span>
+          <div class="stat-row-body">
+            <h3><budoux-ja>条件3個</budoux-ja></h3>
+            <ul class="bullets"><li><budoux-ja>2の3乗通り</budoux-ja></li></ul>
+          </div>
+        </div>
+        <div class="stat-row">
+          <span class="stat-number">1,024</span>
+          <div class="stat-row-body">
+            <h3><budoux-ja>条件10個</budoux-ja></h3>
+            <ul class="bullets"><li><budoux-ja>2の10乗通り</budoux-ja></li></ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number">11 / 15</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>MC/DCと単独の影響</budoux-ja></h2>
+      <p class="lead"><budoux-ja>組み合わせ爆発を抑え、各条件だけを反転させて結果が変わるペアを用意する基準</budoux-ja></p>
+      <table class="simple-table">
+        <thead>
+          <tr><th><budoux-ja>ケース</budoux-ja></th><th>A</th><th>B</th><th><budoux-ja>全体</budoux-ja></th><th><budoux-ja>ケース1との差</budoux-ja></th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>True</td><td>True</td><td>True</td><td><budoux-ja>基準</budoux-ja></td></tr>
+          <tr><td>2</td><td>False</td><td>True</td><td>False</td><td><budoux-ja>Aだけ反転</budoux-ja></td></tr>
+          <tr><td>3</td><td>True</td><td>False</td><td>False</td><td><budoux-ja>Bだけ反転</budoux-ja></td></tr>
+        </tbody>
+      </table>
+      <ul class="bullets">
+        <li><budoux-ja>最小でn+1パターン、例題では3パターンでif Aの誤りも検出できる</budoux-ja></li>
+      </ul>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number">12 / 15</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>基準ごとの最小ケース数</budoux-ja></h2>
+      <table class="simple-table">
+        <caption><budoux-ja>条件数n=2のif A and Bでの比較</budoux-ja></caption>
+        <thead>
+          <tr><th><budoux-ja>基準</budoux-ja></th><th><budoux-ja>最小ケース数</budoux-ja></th><th><budoux-ja>全体の真偽</budoux-ja></th><th><budoux-ja>各条件の真偽</budoux-ja></th><th><budoux-ja>単独の影響</budoux-ja></th></tr>
+        </thead>
+        <tbody>
+          <tr><td><budoux-ja>ステートメント</budoux-ja></td><td>1</td><td>×</td><td>×</td><td>×</td></tr>
+          <tr><td><budoux-ja>ブランチ</budoux-ja></td><td>2</td><td>○</td><td>×</td><td>×</td></tr>
+          <tr><td><budoux-ja>コンディション</budoux-ja></td><td>2</td><td>×</td><td>○</td><td>×</td></tr>
+          <tr><td>DC/CC</td><td>2</td><td>○</td><td>○</td><td>×</td></tr>
+          <tr><td>MC/DC</td><td>3</td><td>○</td><td>○</td><td>○</td></tr>
+          <tr><td>MCC</td><td>4</td><td>○</td><td>○</td><td>○</td></tr>
+        </tbody>
+      </table>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number">13 / 15</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>短絡評価と使い分け</budoux-ja></h2>
+      <div class="split-stack">
+        <div class="split-pane warn">
+          <span class="split-tag"><budoux-ja>短絡評価</budoux-ja></span>
+          <ul class="bullets">
+            <li><budoux-ja>AがFalseのときBを評価しない言語が多い</budoux-ja></li>
+            <li><budoux-ja>計測ツールの挙動を知ると数字に振り回されない</budoux-ja></li>
+          </ul>
+        </div>
+        <div class="split-pane accent">
+          <span class="split-tag"><budoux-ja>使い分け</budoux-ja></span>
+          <ul class="bullets">
+            <li><budoux-ja>通常の開発はブランチを基本に、複雑な条件へケースを足す</budoux-ja></li>
+            <li><budoux-ja>高い信頼性が必要な処理はMC/DCの考え方を借りる</budoux-ja></li>
+            <li><budoux-ja>航空や車載などの安全重要システムはMC/DCを採用する</budoux-ja></li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number">14 / 15</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="slide-inner">
+      <h2><budoux-ja>基準の選び方</budoux-ja></h2>
+      <div class="stat-rows">
+        <div class="stat-row">
+          <span class="stat-number">1</span>
+          <div class="stat-row-body">
+            <h3><budoux-ja>見えるバグの違い</budoux-ja></h3>
+            <ul class="bullets"><li><budoux-ja>カバレッジ100%でも基準が違えば見逃すバグが変わる</budoux-ja></li></ul>
+          </div>
+        </div>
+        <div class="stat-row">
+          <span class="stat-number">2</span>
+          <div class="stat-row-body">
+            <h3><budoux-ja>単独の影響</budoux-ja></h3>
+            <ul class="bullets"><li><budoux-ja>複雑な条件式はMC/DCの視点が役立つ</budoux-ja></li></ul>
+          </div>
+        </div>
+        <div class="stat-row">
+          <span class="stat-number">3</span>
+          <div class="stat-row-body">
+            <h3><budoux-ja>重要度とコスト</budoux-ja></h3>
+            <ul class="bullets"><li><budoux-ja>すべてを網羅せず、コードの重要度に合わせて選ぶ</budoux-ja></li></ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span class="footnote"></span>
+        <span class="page-number">15 / 15</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  // ページ番号(x / 合計)をスライド枚数の増減に合わせて自動更新する
+  (function () {
+    var slides = document.querySelectorAll('.slide');
+    var total = slides.length;
+    slides.forEach(function (slide, i) {
+      var el = slide.querySelector('.page-number');
+      if (el) el.textContent = (i + 1) + ' / ' + total;
+    });
+  })();
+</script>
+</body>
+</html>

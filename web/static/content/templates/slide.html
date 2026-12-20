@@ -523,14 +523,14 @@
 
   .compare-item .icon { color: var(--color-accent); }
   /* 比較・数値リスト・番号リストの中で2文以上を書くときの箇条書き(本文の箇条書きより小さく、最小30pxを守る) */
-  .compare-item ul.bullets, .stat-item ul.bullets, .minimal-content ul.bullets, .split-pane ul.bullets {
+  .compare-item ul.bullets, .stat-item ul.bullets, .stat-row-body ul.bullets, .minimal-content ul.bullets, .split-pane ul.bullets {
     font-size: 30px;
     line-height: 1.6;
     gap: 12px;
     color: var(--color-text-muted);
   }
-  .compare-item ul.bullets li, .stat-item ul.bullets li, .minimal-content ul.bullets li, .split-pane ul.bullets li { padding-left: 36px; }
-  .compare-item ul.bullets li::before, .stat-item ul.bullets li::before, .minimal-content ul.bullets li::before, .split-pane ul.bullets li::before {
+  .compare-item ul.bullets li, .stat-item ul.bullets li, .stat-row-body ul.bullets li, .minimal-content ul.bullets li, .split-pane ul.bullets li { padding-left: 36px; }
+  .compare-item ul.bullets li::before, .stat-item ul.bullets li::before, .stat-row-body ul.bullets li::before, .minimal-content ul.bullets li::before, .split-pane ul.bullets li::before {
     top: calc(0.8em - 6px);
     width: 12px;
     height: 12px;
@@ -573,6 +573,36 @@
   }
 
   .stat-item p { font-size: 30px; line-height: 1.6; color: var(--color-text-muted); }
+
+  /* まとめ・数値の縦積み版。聴衆が上から下へ読むときは、横並びの .stat-list ではなくこちらを使う。
+     左に大きな数字(番号または値)、右に見出し(h3)と箇条書きを置き、行は罫線のみで区切る。
+     直下の子要素にインラインのmargin/gapを足さない(.slide-inner/.cols-1のgapに一本化されている) */
+  .stat-rows {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    border-top: 2px solid var(--color-accent);
+  }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    align-items: center;
+    column-gap: 48px;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .stat-row .stat-number {
+    font-size: 64px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: var(--color-accent);
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-row-body { display: flex; flex-direction: column; gap: 8px; }
 
   /* コード例: 罫線(左のアクセント線)のみで区切り、背景色で囲う「カード」にはしない */
   .code-block {
@@ -757,7 +787,8 @@
 <body>
 <div class="deck">
 
-  <!-- 1枚目: 表紙(タイトル必須)。.slide 直下には cols-1/cols-2 を付けず、内側の .slide-inner に付ける -->
+  <!-- 1枚目: 表紙(タイトル必須)。.slide 直下には cols-1/cols-2 を付けず、内側の .slide-inner に付ける。
+       サブタイトル(.slide-subtitle)と発表者・日付(.cover-meta)は任意。不要なら <p> ごと削除してよい(タイトルだけでも崩れない) -->
   <section class="slide slide--cover">
     <div class="slide-inner cols-1">
       <div class="cols-1 cols-1--centered">
@@ -946,6 +977,40 @@
       <div class="slide-footer">
         <span class="footnote"><budoux-ja>出典: 必要な場合はここに記載</budoux-ja></span>
         <span class="page-number">9 / 10</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9枚目の2: 1カラム(まとめ・数値の縦積み。上から下へ読ませたいときは、横並びの .stat-list ではなくこちらを使う) -->
+  <section class="slide">
+    <div class="slide-inner cols-1">
+      <h2><budoux-ja>数値の縦積み</budoux-ja></h2>
+      <div class="stat-rows">
+        <div class="stat-row">
+          <span class="stat-number">1</span>
+          <div class="stat-row-body">
+            <h3><budoux-ja>要点1</budoux-ja></h3>
+            <ul class="bullets"><li><budoux-ja>要点1の説明文</budoux-ja></li></ul>
+          </div>
+        </div>
+        <div class="stat-row">
+          <span class="stat-number">2</span>
+          <div class="stat-row-body">
+            <h3><budoux-ja>要点2</budoux-ja></h3>
+            <ul class="bullets"><li><budoux-ja>要点2の説明文</budoux-ja></li></ul>
+          </div>
+        </div>
+        <div class="stat-row">
+          <span class="stat-number">3</span>
+          <div class="stat-row-body">
+            <h3><budoux-ja>要点3</budoux-ja></h3>
+            <ul class="bullets"><li><budoux-ja>要点3の説明文</budoux-ja></li></ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span class="footnote"><budoux-ja>出典: 必要な場合はここに記載</budoux-ja></span>
+        <span class="page-number">9 / 11</span>
       </div>
     </div>
   </section>

@@ -175,6 +175,7 @@ function layoutOf(slide) {
     ['.split-stack', 'split-stack'],
     ['.minimal-list', 'minimal-list'],
     ['.stat-list', 'stat-list'],
+    ['.stat-rows', 'stat-rows'],
     ['.chat-thread', 'chat'],
     ['.sticky-board', 'sticky'],
     ['.card-grid', 'card-grid'],

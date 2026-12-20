@@ -10,23 +10,23 @@
 3. 2カラムの片側に置く場合は`<div class="col diagram">`、1カラムで見出し+本文と同居させ高さを抑えたい場合は`.flow-diagram.inline`(固定220px)、スライド全体に大きく表示する場合は`.flow-diagram`(`flex:1`で自動拡張)を使う
 
 ### コンポーネント一覧
-- `.flow-chain`: 「A → B → C」のような直線的な手順・サイクル。ノードは`<span class="node muted|accent|warn">`、矢印は`<span class="arrow">`
+- `.flow-chain`: 「A → B → C」のような直線的な手順・サイクル。ノードは`<span class="node muted|accent|warn">`、矢印は`<span class="arrow">`。包含関係(AがBを含む)は矢印でなく包含記号 `⊃` で書き、`<span class="rel">⊃</span>` を使う
 - `.flow-relation`(`.flow-chain`を`.flow-relation`で囲む): 2要素の関係を1行で示し、`.flow-caption`で短い注釈(「当てはまらない」等)を添える
 - `.flow-compare`: 「誤解していた向き」vs「気づいた向き」のような2〜3行の対比。`.flow-compare-row.wrong`/`.right`で行ごとに色分けし、罫線区切りのみでカード化しない
 - `.flow-converge`: 複数要素が1つの結論に収束する図(例: 3つの壁→型への依存)。`.flow-converge-sources`に縦積みのリスト、`.flow-converge-target`に収束先
 - `.bar-chart`: 棒グラフ。バーの高さは`style="height:Npx;"`で個別に指定し、値・週などのラベルは本文と同じ文字サイズ(30px前後)で表示する(小さすぎて読めない状態を避ける)
 
-**矢印(`.arrow`/`.step-arrow`/`.statement-arrow`)には意味的な色を付けない。** 常にmutedグレーで統一し、色分けが必要な場合はnode/テキスト側の`.accent`/`.warn`で表現する。矢印まで色分けすると煩雑になり、かえって読み取りにくくなった経緯がある。
+**矢印(`.arrow`/`.step-arrow`)には意味的な色を付けない。** 常にmutedグレーで統一し、色分けが必要な場合はnode/テキスト側の`.accent`/`.warn`で表現する。矢印まで色分けすると煩雑になり、かえって読み取りにくくなった経緯がある。
 
 ### カード代替コンポーネント(`.card-grid`/`.compare`が単調・抽象的すぎる場合)
 「矢印とカードばかりで抽象的」という指摘を受けて追加した、より具体的・直感的な代替表現。**これらも「カードを避ける」という基本方針の範囲内の代替案であり、`.card-grid`と並ぶ新たな例外を無制限に増やすものではない。**
 - `.minimal-list`/`.minimal-item`(+`.minimal-num`/`.minimal-content`/`.minimal-title`/`.minimal-desc`): 罫線区切りの番号リスト。3〜4項目の一覧を`.card-grid`より軽い見た目で並べたいときに使う
-- `.statement-compare`/`.statement-box`(+`.statement-tag`/`.statement-text`/`.statement-arrow`): ビッグ・ステートメント対比。2つの短い主張を罫線+太字で強く対比させたいときに使う。`.compare`より「主張」そのものを主役にしたい場合に選ぶ(`.statement-label`は下記「カードにはbodyを書かない」により使わない)
+- `.split-stack`/`.split-pane`(+`.split-tag`/`.split-text`、`.warn`/`.accent`で色を変える): 上下分割。1カラムの本文を罫線で上下2つの領域に分け、上から下へ読ませたいとき(問題→解説、変更前→変更後、原因→結果)に使う。左にタグ、右に`.split-text`か`ul.bullets`を置く。`.compare`の左右対比と違い、読む順序が主役の内容に選ぶ
 - `.chat-thread`/`.chat-item`(+`.chat-label`/`.chat-plain`/`.chat-bubble.said`): 「心の中で思っていたこと」と「実際の発言・行動」のギャップを見せたいときに使う。`.chat-item.thought`側は`.chat-plain`(地の文、箱なし)、`.chat-item.said`側は`.chat-bubble.said`(塗りつぶしの吹き出し)で役割を分ける(両方を吹き出し化すると尖った形状同士がぶつかり合い読みにくくなった経緯がある)
 - `.sticky-board`/`.sticky-note`(+`.sticky-note-tag`、`.warn`/`.accent`で色を変える): 付箋UI。レトロスペクティブ(KPT等)やブレインストーミングの内容を再現したいときに使う
 
 ### カードにはbodyを書かない
-`.card`/`.comp-card`/`.statement-box`のような、罫線・背景・左アクセントボーダーで囲われた「カード」型の箱には、タイトル・タグなど短い1行のみを書く。**タイトルの言い換えに過ぎない説明文(body/label)を追加しない。** 例: タイトル「他者に委ねる」に対しさらに「自分の現在地と弱さを開示し、協力を仰ぐ」のような一文を重ねて書かない。これはテキストとの重複であり、本当に補足したい情報があるならカードの外(リード文・箇条書き)で表現する。過去に`.comp-card`の`.card-body`や`.statement-box`の`.statement-label`がタイトルの言い換えになっていて削除した経緯がある。
+`.card`/`.comp-card`のような、罫線・背景・左アクセントボーダーで囲われた「カード」型の箱には、タイトル・タグなど短い1行のみを書く。**タイトルの言い換えに過ぎない説明文(body/label)を追加しない。** 例: タイトル「他者に委ねる」に対しさらに「自分の現在地と弱さを開示し、協力を仰ぐ」のような一文を重ねて書かない。これはテキストとの重複であり、本当に補足したい情報があるならカードの外(リード文・箇条書き)で表現する。過去に`.comp-card`の`.card-body`などがタイトルの言い換えになっていて削除した経緯がある。
 
 この制約は「カードを避ける」方針の一部であり、カード自体を持たない`.minimal-item`(罫線区切りの番号リスト)や`.timeline-item`(タイムライン)の説明文(`.minimal-desc`等)には適用されない。これらは背景・枠を持たない列挙で、説明文自体がその項目の主内容であるため。
 

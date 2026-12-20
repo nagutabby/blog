@@ -4,7 +4,7 @@
 
 `web/static/content/templates/slide.html` をHTML全体のコピー元にする。CSS・レイアウト・budoux-ja読み込みを変更しない。
 
-使えるスライド種別は、表紙 (`.slide--cover`)、1カラム (`.cols-1`)、2カラム (`.cols-2`)、比較 (`.compare`)、コード (`.code-block`)、表 (`table.simple-table`)、フロー図 (`.flow-diagram`/`.flow-chain`/`.flow-compare`/`.flow-converge`/`.bar-chart`)、カード代替 (`.minimal-list`/`.statement-compare`/`.chat-thread`/`.sticky-board`)、高橋メソッド風 (`.slide--impact`)、参考文献 (`ol.references`)。1枚目は表紙、最終ページは参考文献とし、他は内容に必要なものだけを選ぶ。`.slide--impact` は1デッキに1〜2回まで。
+使えるスライド種別は、表紙 (`.slide--cover`)、1カラム (`.cols-1`)、2カラム (`.cols-2`)、比較 (`.compare`)、コード (`.code-block`)、表 (`table.simple-table`)、フロー図 (`.flow-diagram`/`.flow-chain`/`.flow-compare`/`.flow-converge`/`.bar-chart`)、カード代替 (`.minimal-list`/`.split-stack`/`.chat-thread`/`.sticky-board`)、高橋メソッド風 (`.slide--impact`)、参考文献 (`ol.references`)。1枚目は表紙、最終ページは参考文献とし、他は内容に必要なものだけを選ぶ。`.slide--impact` は1デッキに1〜2回まで。
 
 見出し直後の本文配置には次のクラスを使う。これらの `gap` は内容ごとに異なるため、必要なら `style="gap:Npx"` で指定する。`.slide-inner`/`.cols-1` の `gap` と別階層なので二重加算にはならない。
 
@@ -20,8 +20,8 @@
 
 `node web/scripts/validate-slide-content.mjs "web/static/content/slides/<id>.html"` は、本文の表記ルールと、デッキ全体の構成・具体性の目安を静的に検査する(ブラウザは使わない)。レイアウト検証の前に実行する。
 
-- `NG`: 半角英数字と日本語の間の半角スペース(`space`)、日付の形式(`date`)、句点(`period`)、敬体(`polite`)、絵文字(`emoji`)、テンプレートの文言の残り(`placeholder`)、表紙・参考文献・`<title>`・高橋メソッド風の枚数などの構成(`structure`)。1件でもあれば終了コード1になるので、直して再実行する
-- `WARN`: 本文の長さ・項目数(`density`)、ファイルパスや識別子の多用・長いコード(`specificity`)、同じ形式の連続(`rhythm`)、数値だけのHTTPステータス(`status-code`)。終了コードには影響しない。意図して残すものは完了報告に理由を書く
+- `NG`: 半角英数字と日本語の間の半角スペース(`space`)、全角の記号(`symbol-width`)、フッターの備考(`footnote-note`)、日付の形式(`date`)、句点(`period`)、敬体(`polite`)、絵文字(`emoji`)、テンプレートの文言の残り(`placeholder`)、表紙・参考文献・`<title>`・高橋メソッド風の枚数などの構成(`structure`)、見出しの20文字超過(`heading-length`)。1件でもあれば終了コード1になるので、直して再実行する
+- `WARN`: 本文の長さ・項目数(`density`)、ファイルパスや識別子の多用・長いコード(`specificity`)、同じ形式の連続(`rhythm`)、ひらがなで終わるh2(`heading-noun`)、同じ出典の繰り返し(`source-repeat`)、数値だけのHTTPステータス(`status-code`)。終了コードには影響しない。意図して残すものは完了報告に理由を書く
 - `--fix` を付けると、`space`(半角英数字と日本語の間の半角スペース)だけを自動で削除してから検証する。`node web/scripts/validate-slide-content.mjs --fix "web/static/content/slides/<id>.html"`。日付・句点・構成は意味を変えるため自動修正せず、手で直す
 - コード例(`<pre>`)の中は検査しない。ユーザー指定の表記に半角スペースが含まれる要素だけ `data-keep-space` で空白の検査から外せる。問題文の句点は `data-allow-period` で句点の検査から外せる([writing.md](writing.md) を参照)
 
@@ -43,11 +43,11 @@
 | 小見出し(カード・番号リスト・数値リストの見出し) | `h3` | 36〜38px | 34px |
 | リード文・表紙サブタイトル | `.lead`, `.slide-subtitle` | 34〜36px | 32px |
 | 箇条書き | `ul.bullets li`, `ol.bullets li` | 34px | 30px |
-| 本文の説明文(比較・数値リスト・番号リスト・カード・吹き出し・付箋・対比文) | `.compare-item p`, `.stat-item p`, `.minimal-desc`, `.card-body`, `.statement-text`, `.chat-plain`, `.chat-bubble`, `.sticky-note` | 28〜32px | 28px |
+| 本文の説明文(比較・数値リスト・番号リスト・カード・吹き出し・付箋・上下分割) | `.compare-item p`, `.stat-item p`, `.minimal-desc`, `.card-body`, `.split-text`, `.chat-plain`, `.chat-bubble`, `.sticky-note` | 28〜32px | 28px |
 | 表のセル | `table.simple-table th, td` | 32px | 28px |
 | コード例 | `pre.code-block` | 32px | 28px |
 | 参考文献の本文 | `ol.references li` | 32px | 28px |
-| ラベル・キャプション・補足(バッジ、タグ、図表キャプション、出典、URL、脚注、ページ番号) | `.badge`, `.statement-tag`, `.chat-label`, `.sticky-note-tag`, `.compare-label`, `.flow-compare-tag`, `.flow-caption`, `.bar-chart-label`, 表の `caption`, `figcaption`, `.ref-meta`, `.slide-footer` | 24〜28px | 24px |
+| ラベル・キャプション・補足(バッジ、タグ、図表キャプション、出典、URL、脚注、ページ番号) | `.badge`, `.split-tag`, `.chat-label`, `.sticky-note-tag`, `.compare-label`, `.flow-compare-tag`, `.flow-caption`, `.bar-chart-label`, 表の `caption`, `figcaption`, `.ref-meta`, `.slide-footer` | 24〜28px | 24px |
 
 - 最小値は聴衆が会場の後方から読める下限。これより小さくしたくなったら、文字を小さくせず文章を削るか枚数を分ける
 - 図のノード(`.flow-chain .node` など)は46px前後と大きいため、規則の対象外にしている
@@ -56,5 +56,7 @@
 ## レイアウト検証
 
 `node web/scripts/validate-slide-layout.mjs "web/static/content/slides/<id>.html"` は `puppeteer-core` でローカルのChrome/Chromiumを使い、各 `.slide` が1920×1080pxに収まるかを実測する。budoux-jaとWebフォント適用後の改行も反映される。文章量、フォントサイズ、画像サイズを変更したら再実行する。
+
+フッター(`.footnote`)が複数行になっていないかも検査する。出典を1件・URLなしに絞り、補足は本文に移して1行にする([writing.md](writing.md) の出典の節を参照)。
 
 `NG` なら該当スライドの文章量・画像サイズを調整して再実行する。最小フォントサイズ違反の場合は、フォントサイズを下げずに文章を削るか分割する。見出しと本文の間隔が不統一なら、`.slide-inner`/`.cols-1`/`.cols-2` 直下の子要素のインライン `margin` と `gap` の二重加算を確認する。Chrome/Chromiumが無く実行できない場合は理由を完了報告に明示する。記事・書評用の `validate-content.sh` はHTML構造を検証しない。

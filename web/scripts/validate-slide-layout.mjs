@@ -138,6 +138,20 @@ async function main() {
       return found;
     }, FONT_RULES);
 
+    // フッター(.footnote)は1行に収める。折り返しや複数行の出典・備考はNG
+    const footerWraps = await page.evaluate(() => {
+      const found = [];
+      Array.from(document.querySelectorAll('.slide')).forEach((slide, i) => {
+        const note = slide.querySelector('.footnote');
+        if (!note || !note.textContent.trim()) return;
+        const style = getComputedStyle(note);
+        const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.45;
+        const lines = Math.round(note.getBoundingClientRect().height / lineHeight);
+        if (lines > 1) found.push({ index: i + 1, lines });
+      });
+      return found;
+    });
+
     if (slides.length === 0) {
       console.error('NG: .slide 要素が1つも見つかりません');
       process.exitCode = 1;
@@ -213,6 +227,16 @@ async function main() {
       hasError = true;
     } else {
       console.log('OK: 全項目が最小フォントサイズ以上です');
+    }
+
+    if (footerWraps.length > 0) {
+      console.error('NG: フッターが複数行です。出典は1件、URLなし、備考は別の行にしない:');
+      for (const f of footerWraps) {
+        console.error(`  - ${f.index}枚目: ${f.lines}行`);
+      }
+      hasError = true;
+    } else {
+      console.log('OK: フッターはすべて1行です');
     }
 
     if (hasError) {

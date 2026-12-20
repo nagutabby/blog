@@ -131,7 +131,10 @@ describe('checkSlideContent', () => {
     });
 
     it('出典欄の題名の中の括弧は許可し、題名の外の括弧は検出する', () => {
-      const withNote = (note) => deck('<p>本文</p>').replace('<span class="footnote"></span>', `<span class="footnote">${note}</span>`);
+      const withNote = (note) =>
+        deck('<p>本文</p>')
+          .replace('<span class="footnote"></span>', `<span class="footnote">${note}</span>`)
+          .replace('<li><div>出典の例</div></li>', '<li><div>社名「題名(後編)」</div></li>');
       expect(rules(checkSlideContent(withNote('出典: 社名「題名(後編)」')), 'NG')).toEqual([]);
       expect(rules(checkSlideContent(withNote('出典: 社名「題名(後編)」(抜粋)')), 'NG')).toEqual(['parenthesis']);
     });
@@ -203,14 +206,14 @@ describe('checkSlideContent', () => {
   });
 
   describe('AI特有の表現(WARN)', () => {
-    it.each(['革新的な手法', '品質が重要だ', '3つのポイント', '速いだけでなく安い', '評価は◎', '公開！'])('%s を検出する', (text) => {
+    it.each(['革新的な手法', '品質が重要だ', '3つのポイント', '速いだけでなく安い', '評価は◎', '公開!'])('%s を検出する', (text) => {
       const findings = checkSlideContent(deck(`<p>${text}</p>`));
       expect(rules(findings, 'NG')).toEqual([]);
       expect(rules(findings, 'WARN').length).toBeGreaterThan(0);
     });
 
     it('定型の見出しと強調の多用を検出する', () => {
-      const html = deck('<p><strong>a</strong><em>b</em><mark>c</mark></p>').replace('<h2>本文</h2>', '<h2>まとめ</h2>');
+      const html = deck('<p><strong>a</strong><em>b</em><mark>c</mark></p>').replace('<h2>本文</h2>', '<h2>アジェンダ</h2>');
       expect(rules(checkSlideContent(html), 'WARN').sort()).toEqual(['emphasis', 'generic-heading']);
     });
 

@@ -37,7 +37,12 @@
 | 高橋メソッド風は2枚まで、通常スライドに `h2` がある | `structure` | NG |
 | テンプレートの文言が残っていない | `placeholder` | NG |
 | 出典欄・参考文献に `<pre>` を使わない | `source-format` | NG |
-| 出典欄の社名・題名・URLが参考文献と一致する | `source` | NG |
+| 出典欄の社名・題名が参考文献と一致する | `source` | NG |
+| フッターに出典以外(備考・補足)を書かない | `footnote-note` | NG |
+| 全角の記号(［］／：？！＝など)を使わない | `symbol-width` | NG |
+| 同じ出典を2枚目以降に繰り返さない | `source-repeat` | WARN |
+| 見出しが全角20文字以内 | `heading-length` | NG |
+| h2が名詞で終わる(ひらがな終わりを検出。高橋メソッド風は除く) | `heading-noun` | WARN |
 | 括弧(`（）`・`()`)で説明を加えない(コードと出典の題名の中は除く) | `parenthesis` | NG |
 | 本文が長い、箇条書き・表が多い | `density` | WARN |
 | 本文のファイルパス・識別子、長いコード、コード例のスライドが多い | `specificity` | WARN |

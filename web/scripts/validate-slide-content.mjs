@@ -54,6 +54,12 @@ const RATING_SYMBOLS = /[◎○△✓✔]/;
 const EXCLAMATION = /[！!]/;
 const GENERIC_HEADINGS = new Set(['はじめに', 'まとめ', '今日話すこと', '本日の内容', 'アジェンダ', '目次', 'ありがとうございました', 'ご清聴ありがとうございました']);
 const MAX_EMPHASIS_PER_SLIDE = 2;
+// 見出し(h2と高橋メソッド風のh1)の規則。名詞止めはh2だけ。writing.md「見出し」と対応する
+const MAX_HEADING_CHARS = 20;
+const FULLWIDTH_SYMBOL = /[\uFF01-\uFF07\uFF0A-\uFF0F\uFF1A-\uFF20\uFF3B-\uFF40\uFF5B-\uFF65]/gu;
+const HIRAGANA_END = /[\u3040-\u309f]$/;
+// ひらがなで終わっても名詞(形式名詞など)として読めるもの
+const NOUN_END_EXCEPTIONS = /(こと|もの|ため|とき|ところ|ほう|ごと|など|なし|あり|違い|狙い|行い|使い|戻り|流れ|始まり|終わり|備え|考え|答え|分け|とは)$/;
 const POLITE_ENDING = /(です|ます|でした|ました|ません|ください)$/;
 const EMOJI = /\p{Extended_Pictographic}/u;
 const UNNAMED_HTTP_STATUS = /\bHTTP ?[1-5]\d{2}\b(?! [A-Z][a-z]+)/;
@@ -166,7 +172,7 @@ function layoutOf(slide) {
     ['.bar-chart', 'bar-chart'],
     ['.flow-compare', 'flow-compare'],
     ['.flow-diagram', 'flow-diagram'],
-    ['.statement-compare', 'statement-compare'],
+    ['.split-stack', 'split-stack'],
     ['.minimal-list', 'minimal-list'],
     ['.stat-list', 'stat-list'],
     ['.chat-thread', 'chat'],
@@ -263,13 +269,48 @@ export function checkSlideContent(html) {
     }
   });
 
+  // ---- 見出し: 全角20文字以内、名詞で終える ----
+  slides.forEach((slide, i) => {
+    const layout = layoutOf(slide);
+    if (layout === 'cover') return;
+    const el = layout === 'impact' ? slide.querySelector('h1') : slide.querySelector('h2');
+    const heading = el?.textContent.replace(/\s+/g, '').trim();
+    if (!heading) return;
+    const length = [...heading].length;
+    if (length > MAX_HEADING_CHARS) {
+      add('NG', i + 1, 'heading-length', `見出しは${MAX_HEADING_CHARS}文字以内にする(現在${length}文字)。結論や詳細は本文に書く`, heading);
+    }
+    // 上下左右中央に置く高橋メソッド風は、話し言葉の一言を置くため、名詞で終えることを強制しない
+    if (layout !== 'impact' && HIRAGANA_END.test(heading) && !NOUN_END_EXCEPTIONS.test(heading)) {
+      add('WARN', i + 1, 'heading-noun', '見出しは名詞で終える。「〜する」「〜が違う」のような動詞・形容詞で終わる文にしない', heading);
+    }
+  });
+
   // ---- 出典: 各ページの出典欄は、参考文献の社名・題名を書き換えずに使う(1行1件) ----
   const references = referenceEntries(last);
+  const citedAt = new Map();
   slides.slice(0, -1).forEach((slide, i) => {
     for (const note of slide.querySelectorAll('.footnote')) {
       for (const line of collectLines(note)) {
+        // フッターには出典だけを書く。備考・補足は本文に書く
+        const key = line.replace(/\s+/g, '');
+        if (/^(備考|注|補足|※)/.test(key)) add('NG', i + 1, 'footnote-note', 'フッターには出典だけを書く。備考・補足は本文(図のキャプションやリード文)に書く', line.slice(0, 30));
+        // 同じ出典は、最初に使うページに1度だけ示す
+        if (key.startsWith('出典')) {
+          if (citedAt.has(key)) add('WARN', i + 1, 'source-repeat', `同じ出典は最初のページ(${citedAt.get(key)}枚目)に1度だけ書く`, line.slice(0, 30));
+          else citedAt.set(key, i + 1);
+        }
         const urls = line.match(URL_PATTERN) ?? [];
         const text = line.replace(URL_PATTERN, '');
+        if (urls.length === 0) {
+          // URLを書かない出典は、どれかの参考文献の社名・題名と一致していればよい
+          for (const span of quotedSpans(text)) {
+            const token = sourceToken(text, span);
+            if (!references.some((ref) => ref.text.includes(token))) {
+              add('NG', i + 1, 'source', '出典の社名・題名が参考文献にない。参考文献の表記をそのまま使う', token);
+            }
+          }
+        }
         for (const url of urls) {
           const entry = references.find((ref) => ref.urls.some((candidate) => sameUrl(candidate, url)));
           if (!entry) {
@@ -295,6 +336,13 @@ export function checkSlideContent(html) {
     // 出典欄・参考文献は<pre>で包んで検査を回避しない。URLは上の除外で検査対象から外れる
     if (slide.querySelector('.footnote pre, ol.references pre')) {
       add('NG', n, 'source-format', '出典欄・参考文献に<pre>を使わない。URLは<span class="src-url">か通常のテキストで書く');
+    }
+
+    // 記号は半角で書く。全角の（）は parenthesis で、全角の英数字は対象外
+    for (const line of lines) {
+      for (const match of line.matchAll(FULLWIDTH_SYMBOL)) {
+        add('NG', n, 'symbol-width', `全角の記号「${match[0]}」を使わない。半角の記号で書く`, excerpt(line, match.index, match[0].length));
+      }
     }
 
     // ユーザーが指定した表記など、意図的に空白を残す要素(data-keep-space)は空白の検査から外す

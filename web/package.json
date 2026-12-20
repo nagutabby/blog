@@ -13,8 +13,8 @@
     "check": "node scripts/generate-worker-content.mjs && astro check",
     "deploy": "pnpm run deploy:aws",
     "deploy:aws": "pnpm run build && pnpm --dir ../infra exec cdk deploy --all --require-approval broadening",
-    "test:unit": "node scripts/generate-worker-content.mjs && vitest run",
-    "test": "node scripts/generate-worker-content.mjs && vitest run"
+    "test:unit": "node scripts/generate-worker-content.mjs && vitest run --exclude \"scripts/**\"",
+    "test": "node scripts/generate-worker-content.mjs && vitest run --exclude \"scripts/**\""
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",

@@ -30,6 +30,8 @@ jobs:
             infra/pnpm-lock.yaml
       - name: Install web dependencies
         run: pnpm --dir web install --frozen-lockfile
+      - name: Run pre-commit checks on all files
+        run: pnpm --dir web exec lefthook run pre-commit --all-files --force
       - name: Check, test, and build the site
         run: |
           pnpm --dir web run check

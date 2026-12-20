@@ -29,6 +29,9 @@ jobs:
       - name: 依存関係をインストール
         run: pnpm install --frozen-lockfile
 
+      - name: pre-commitの検査を全ファイルに実行
+        run: pnpm exec lefthook run pre-commit --all-files --force
+
       - name: Worker設定の型を確認
         run: pnpm run worker:types:check
 

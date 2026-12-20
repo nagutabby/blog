@@ -240,9 +240,20 @@ describe('checkSlideContent', () => {
   });
 
   describe('構成', () => {
-    it('最終ページが参考文献でないと NG', () => {
-      const html = deck('<p>本文</p>').replace('<ol class="references"><li><div>出典の例</div></li></ol>', '<p>まとめ</p>');
-      expect(rules(checkSlideContent(html), 'NG')).toContain('structure');
+    const withoutReferences = (html) => html.replace('<ol class="references"><li><div>出典の例</div></li></ol>', '<p>まとめ</p>');
+
+    it('出典を書いたのに最終ページが参考文献でないと NG', () => {
+      const html = withoutReferences(deck('<p>本文</p>')).replace('<span class="footnote"></span><span class="page-number">2 / 3', '<span class="footnote">出典: 出典の例</span><span class="page-number">2 / 3');
+      expect(rules(checkSlideContent(html), 'NG')).toEqual(['structure']);
+    });
+
+    it('出典が無ければ、参考文献が無くても指摘しない', () => {
+      expect(checkSlideContent(withoutReferences(deck('<p>本文</p>')))).toEqual([]);
+    });
+
+    it('最終ページが参考文献でなくても、本文のフッターの出典は検査する', () => {
+      const html = withoutReferences(deck('<p>本文</p>')).replace('<span class="footnote"></span><span class="page-number">2 / 3', '<span class="footnote">出典: 出典の例</span><span class="page-number">2 / 3');
+      expect(checkSlideContent(html).map((f) => f.slide)).toContain(3);
     });
 
     it('<title>と表紙のh1が違うと NG', () => {

@@ -230,7 +230,7 @@ export function checkSlideContent(html) {
 
   const slides = [...doc.querySelectorAll('.slide')];
   if (slides.length < 2) {
-    add('NG', null, 'structure', `スライドが${slides.length}枚しかありません(表紙と参考文献を含め2枚以上必要)`);
+    add('NG', null, 'structure', `スライドが${slides.length}枚しかありません(表紙を含め2枚以上必要)`);
     return findings;
   }
 
@@ -249,8 +249,13 @@ export function checkSlideContent(html) {
     }
   });
   const last = slides[slides.length - 1];
-  if (!last.querySelector('ol.references li')) {
-    add('NG', slides.length, 'structure', '最終ページは参考文献(ol.references)にする');
+  // 参考文献は任意。出典(フッターの「出典:」)を1件でも書いたデッキだけ、最終ページを参考文献にする
+  const hasReferences = Boolean(last.querySelector('ol.references li'));
+  const hasCitation = slides.some((slide) =>
+    [...slide.querySelectorAll('.footnote')].some((note) => collectLines(note).some((line) => line.replace(/\s+/g, '').startsWith('出典'))),
+  );
+  if (hasCitation && !hasReferences) {
+    add('NG', slides.length, 'structure', '出典を書いたデッキは、最終ページを参考文献(ol.references)にする');
   }
   const docTitle = doc.title.replace(/\s+/g, ' ').trim();
   if (coverTitle && docTitle !== coverTitle) {
@@ -288,9 +293,9 @@ export function checkSlideContent(html) {
   });
 
   // ---- 出典: 各ページの出典欄は、参考文献の社名・題名を書き換えずに使う(1行1件) ----
-  const references = referenceEntries(last);
+  const references = hasReferences ? referenceEntries(last) : [];
   const citedAt = new Map();
-  slides.slice(0, -1).forEach((slide, i) => {
+  (hasReferences ? slides.slice(0, -1) : slides).forEach((slide, i) => {
     for (const note of slide.querySelectorAll('.footnote')) {
       for (const line of collectLines(note)) {
         // フッターには出典だけを書く。備考・補足は本文に書く

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const outputDir = path.resolve('dist');
 const workerPath = path.join(outputDir, 'service-worker.js');
@@ -48,6 +49,8 @@ const precacheFiles = [
 ];
 // パスだけでは本文の更新を検出できず、Service Worker が更新されず古いキャッシュが残る
 const hash = createHash('sha256');
+// 配信ファイルが同じでもService Workerの処理が変われば版を変える。同じ版のままだと以前のキャッシュが削除されない
+hash.update(await fs.readFile(fileURLToPath(import.meta.url)));
 for (const file of [...outputFiles].sort()) {
   hash.update(file).update('\0').update(await fs.readFile(path.join(outputDir, file)));
 }

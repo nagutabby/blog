@@ -82,6 +82,16 @@ describe('generate-service-worker', () => {
     expect(precache).toEqual(['/', '/favicon.ico', '/_astro/chunk.d4.js', '/_astro/entry.a1.js', '/_astro/site.b2.css']);
   });
 
+  it('生成スクリプトが変わると、配信ファイルが同じでも版が変わる', async () => {
+    const modified = path.join(directory, 'modified.mjs');
+    await fs.writeFile(modified, `${await fs.readFile(script, 'utf8')}\n// changed\n`);
+    const version = () => fs.readFile(path.join(directory, 'dist/service-worker.js'), 'utf8')
+      .then((text) => text.match(/const CACHE = '(.*)';/)?.[1]);
+    const before = await version();
+    execFileSync(process.execPath, [modified], { cwd: directory, stdio: 'ignore' });
+    expect(await version()).not.toBe(before);
+  });
+
   it('ページはネットワークを優先し、オフラインのときだけキャッシュを返す', async () => {
     const worker = load();
     worker.fetch.mockImplementation(async () => new Response('old'));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inUnicodeRange, neededFontSlices, renderEmojiPng, renderOgPng, emojiFileName, emojiSvg } from './emoji-images.mjs';
+import { inUnicodeRange, loadUnicodeMap, neededFontSlices, parseFontFaces, renderEmojiPng, renderOgPng, emojiFileName, emojiSvg } from './emoji-images.mjs';
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47];
 
@@ -34,6 +34,27 @@ describe('neededFontSlices', () => {
   });
   it('どの分割にも無い文字は無視する', () => {
     expect(neededFontSlices('😀', map)).toEqual([]);
+  });
+});
+
+describe('parseFontFaces', () => {
+  it('フォントファイル名とunicode-rangeの対応を、後の定義から順に返す', () => {
+    const css = `
+      @font-face { font-family: 'A'; src: url(./files/a.woff2) format(woff2); unicode-range: U+0020-007E, U+00A0; }
+      @font-face { font-family: 'A'; src: url(./files/b.woff2) format(woff2); unicode-range: U+3040-309F; }
+    `;
+    expect(Object.entries(parseFontFaces(css))).toEqual([
+      ['b.woff2', 'U+3040-309F'],
+      ['a.woff2', 'U+0020-007E,U+00A0']
+    ]);
+  });
+
+  // fontsourceの構成が変わると、OGP画像の文字が無言で欠ける
+  it('インストール済みのNoto Sans JPから、日本語・英数字・記号の分割を引ける', () => {
+    const map = loadUnicodeMap();
+    for (const char of 'あア漢字Aa1!?「」()・ー、。') {
+      expect(neededFontSlices(char, map), char).toHaveLength(1);
+    }
   });
 });
 

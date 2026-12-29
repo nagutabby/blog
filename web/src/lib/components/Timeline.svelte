@@ -76,8 +76,8 @@
       maxNbPostFetch: "10",
       maxNbPostShow: "10",
       dateFormatLocale: "ja-JP",
-      btnSeeMore: "",
-      btnReload: "",
+      btnSeeMoreTxt: "",
+      btnReloadTxt: "",
       defaultTheme: "dark",
     });
   });

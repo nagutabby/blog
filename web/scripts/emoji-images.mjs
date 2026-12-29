@@ -1,6 +1,6 @@
 // Unicodeの絵文字から画像(favicon・OGP)を作るためのライブラリ。OSの絵文字フォントには依存しない。
 //   - 絵文字の絵: Fluent Emoji Flat(Microsoft、MIT)のSVG(emoji-svg.mjs)
-//   - 文字(タイトル): @fontsource/noto-sans-jp のWOFFを、必要な文字を含む分割だけ読み込む
+//   - 文字(タイトル): @fontsource/noto-sans-jp のWOFF2を、必要な文字を含む分割だけ読み込む
 //   - 描画: satori(JSX風ツリー→SVG) + @resvg/resvg-js(SVG→PNG)
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -35,7 +35,17 @@ export function inUnicodeRange(range, codePoint) {
   });
 }
 
-/** 文字列を描画するのに必要なNoto Sans JPの分割名(unicode.jsonのキー)を返す */
+/**
+ * fontsourceのCSSの@font-faceから、{ フォントファイル名: unicode-range } を作る。
+ * 範囲が重なる文字はCSSと同じく後の定義を優先するので、後の定義から順に並べる。
+ */
+/** @param {string} css @returns {Record<string, string>} */
+export function parseFontFaces(css) {
+  const faces = [...css.matchAll(/@font-face\s*\{[^}]*?url\(\.\/files\/([^)]+)\)[^}]*?unicode-range:\s*([^;}]+)/g)];
+  return Object.fromEntries(faces.reverse().map(([, file = '', range = '']) => [file, range.replace(/\s+/g, '')]));
+}
+
+/** 文字列を描画するのに必要なNoto Sans JPの分割名(unicodeMapのキー)を返す */
 /** @param {string} text @param {Record<string, string>} unicodeMap */
 export function neededFontSlices(text, unicodeMap) {
   const slices = new Set();
@@ -49,18 +59,19 @@ export function neededFontSlices(text, unicodeMap) {
 
 const fontDirectory = () => join(require.resolve('@fontsource/noto-sans-jp/package.json'), '..');
 
+export const loadUnicodeMap = () => parseFontFaces(readFileSync(join(fontDirectory(), '700.css'), 'utf8'));
+
 /** @param {string} slice */
 const fontName = (slice) => `Noto Sans JP ${slice}`;
 
 /** @param {string} text @returns {Parameters<typeof satori>[1]['fonts']} */
 function loadFonts(text) {
-  const unicodeMap = JSON.parse(readFileSync(join(fontDirectory(), 'unicode.json'), 'utf8'));
-  return neededFontSlices(text, unicodeMap).map((slice) => ({
+  return neededFontSlices(text, loadUnicodeMap()).map((slice) => ({
     // 分割ごとに別名を付け、fontFamilyのフォールバック一覧で順に探させる(同名だと最初の1つしか使われない)
     name: fontName(slice),
     weight: /** @type {const} */ (700),
     style: /** @type {const} */ ('normal'),
-    data: readFileSync(join(fontDirectory(), 'files', `noto-sans-jp-${slice.replace(/^\[(\d+)\]$/, '$1')}-700-normal.woff`))
+    data: readFileSync(join(fontDirectory(), 'files', slice))
   }));
 }
 

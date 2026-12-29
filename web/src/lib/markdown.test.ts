@@ -17,3 +17,21 @@ describe('Markdown images', () => {
     expect(html).not.toContain(' onerror="');
   });
 });
+
+describe('Markdown autolinks', () => {
+  it('URLを自動でリンクにする', () => {
+    expect(convertMarkdownToHtml('詳しくは https://example.com/a を参照')).toContain(
+      '<a href="https://example.com/a">https://example.com/a</a>'
+    );
+  });
+
+  it('直後に日本語が続くwww.始まりの文字列は、日本語を含むリンクにしない', () => {
+    expect(convertMarkdownToHtml('FQDNはwww.example.comになります。')).not.toContain('%E3%81');
+  });
+});
+
+describe('Markdown math', () => {
+  it('数式をKaTeXで描画する', () => {
+    expect(convertMarkdownToHtml('$x^2$')).toContain('class="katex"');
+  });
+});

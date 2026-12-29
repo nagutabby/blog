@@ -21,15 +21,31 @@ async function listFiles(directory, relative = '') {
 }
 
 const outputFiles = await listFiles(outputDir);
-const files = new Set(outputFiles);
-for (const file of outputFiles) {
-  if (!file.endsWith('.html')) continue;
-  const route = file.endsWith('/index.html')
-    ? file.slice(0, -'index.html'.length) || '/'
-    : file.slice(0, -'.html'.length);
-  files.add(route);
+const available = new Set(outputFiles);
+
+// 事前に保存するのはトップページの表示に必要なファイルだけ。全ページを対象にすると、デプロイのたびに全件を取り直すことになる
+const assets = new Set();
+const queue = ['/index.html'];
+for (let file = queue.pop(); file; file = queue.pop()) {
+  const text = await fs.readFile(path.join(outputDir, file), 'utf8');
+  const references = [...text.matchAll(/\/_astro\/[^"'`()\s?#]+\.(?:js|css)/g)].map(([url]) => url);
+  // JSのチャンク同士は相対パスで読み込む
+  if (file.endsWith('.js')) {
+    for (const match of text.matchAll(/["'`](\.\.?\/[^"'`\s]+\.(?:js|css))["'`]/g)) {
+      references.push(path.posix.join(path.posix.dirname(file), String(match[1])));
+    }
+  }
+  for (const url of references) {
+    if (!available.has(url) || assets.has(url)) continue;
+    assets.add(url);
+    if (url.endsWith('.js')) queue.push(url);
+  }
 }
-const precacheFiles = [...files].sort();
+const precacheFiles = [
+  '/',
+  ...['/favicon.ico', '/manifest.json'].filter((file) => available.has(file)),
+  ...[...assets].sort()
+];
 // パスだけでは本文の更新を検出できず、Service Worker が更新されず古いキャッシュが残る
 const hash = createHash('sha256');
 for (const file of [...outputFiles].sort()) {
@@ -39,9 +55,8 @@ const version = hash.digest('hex').slice(0, 12);
 const precache = JSON.stringify(precacheFiles);
 const source = `
 const CACHE = 'cache-${version}';
-const VERSION = '${version}';
+const RUNTIME = 'offline-${version}';
 const PRECACHE = ${precache};
-const STATIC_ASSETS = new Set(PRECACHE);
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => Promise.all(PRECACHE.map((url) => cache.add(new Request(url, { cache: 'reload' }))))).then(() => self.skipWaiting()));
 });
@@ -51,28 +66,48 @@ self.addEventListener('activate', (event) => {
     await self.clients.claim();
   }));
 });
-async function fetchAndCache(request) {
-  const cache = await caches.open('offline-' + VERSION);
+async function store(request, response) {
+  if (response.ok || response.type === 'opaque') {
+    // 保存に失敗しても、取得できた応答は返す
+    try {
+      const cache = await caches.open(RUNTIME);
+      await cache.put(request, response.clone());
+    } catch {}
+  }
+  return response;
+}
+async function findCached(request) {
+  const runtime = await caches.open(RUNTIME);
+  return (await runtime.match(request)) || caches.match(request);
+}
+// ファイル名にハッシュが付くので、同じURLの内容は変わらない
+async function cacheFirst(request) {
+  return (await findCached(request)) || store(request, await fetch(request));
+}
+// ページなどはデプロイで内容が変わるので、キャッシュはオフラインのときだけ使う
+async function networkFirst(request, options) {
   try {
-    const response = await fetch(request);
-    if (response.ok || response.type === 'opaque') await cache.put(request, response.clone());
-    return response;
+    return await store(request, await fetch(request, options));
   } catch (error) {
-    const response = await cache.match(request);
+    const response = await findCached(request);
     if (response) return response;
     throw error;
   }
 }
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET' || event.request.headers.has('range')) return;
-  const url = new URL(event.request.url);
+  const request = event.request;
+  if (request.method !== 'GET' || request.headers.has('range')) return;
+  const url = new URL(request.url);
   if (!url.protocol.startsWith('http')) return;
-  const isStatic = url.origin === self.location.origin && STATIC_ASSETS.has(url.pathname);
-  if (event.request.cache === 'only-if-cached' && !isStatic) return;
-  event.respondWith((async () => {
-    const cached = isStatic && await caches.match(event.request);
-    return cached || fetchAndCache(event.request);
-  })());
+  if (request.cache === 'only-if-cached' && request.mode !== 'same-origin') return;
+  const sameOrigin = url.origin === self.location.origin;
+  if (sameOrigin && url.pathname === '/healthz') return;
+  if (sameOrigin && url.pathname.startsWith('/_astro/')) {
+    event.respondWith(cacheFirst(request));
+  } else {
+    // S3の応答にはCache-Controlがないので、HTTPキャッシュも毎回サーバーに確認させる
+    event.respondWith(networkFirst(request, sameOrigin ? { cache: 'no-cache' } : undefined));
+  }
 });
 `;
 

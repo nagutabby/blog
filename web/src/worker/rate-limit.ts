@@ -15,6 +15,9 @@ export const contactLimits = {
   global: { limit: 20, windowSeconds: daySeconds }
 } as const;
 
+// 入力中のドメイン確認。送信の回数とは別に数える
+export const domainCheckLimit = { limit: 30, windowSeconds: 10 * 60 } as const;
+
 /** IPv6は端末ごとにアドレスを変えられるため、/64 のプレフィックスでまとめる */
 export function clientNetwork(ip: string): string {
   if (!ip.includes(':')) return ip;
@@ -33,19 +36,34 @@ async function hashClient(ip: string, secret: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export async function allowContactSubmission(
+type ClientRequest = { clientIP: string; secret: string; now?: Date };
+
+function hitWindow(
   store: RateLimitStore,
-  { clientIP, secret, now = new Date() }: { clientIP: string; secret: string; now?: Date }
+  prefix: string,
+  { limit, windowSeconds }: { limit: number; windowSeconds: number },
+  now: Date
 ): Promise<boolean> {
   const seconds = Math.floor(now.getTime() / 1000);
-  const hit = (prefix: string, { limit, windowSeconds }: { limit: number; windowSeconds: number }) => {
-    const windowStart = seconds - (seconds % windowSeconds);
-    return store.hit(`${prefix}#${windowStart}`, limit, windowStart + windowSeconds);
-  };
+  const windowStart = seconds - (seconds % windowSeconds);
+  return store.hit(`${prefix}#${windowStart}`, limit, windowStart + windowSeconds);
+}
 
+export async function allowContactSubmission(
+  store: RateLimitStore,
+  { clientIP, secret, now = new Date() }: ClientRequest
+): Promise<boolean> {
   // 送信元の上限を先に調べる。超過した送信元が、全体の枠を消費しないようにするため
-  if (!await hit(`client#${await hashClient(clientIP, secret)}`, contactLimits.perClient)) return false;
-  return hit('global', contactLimits.global);
+  const client = `client#${await hashClient(clientIP, secret)}`;
+  if (!await hitWindow(store, client, contactLimits.perClient, now)) return false;
+  return hitWindow(store, 'global', contactLimits.global, now);
+}
+
+export async function allowDomainCheck(
+  store: RateLimitStore,
+  { clientIP, secret, now = new Date() }: ClientRequest
+): Promise<boolean> {
+  return hitWindow(store, `check#${await hashClient(clientIP, secret)}`, domainCheckLimit, now);
 }
 
 export class DynamoRateLimitStore implements RateLimitStore {

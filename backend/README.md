@@ -5,6 +5,7 @@
 ## API
 
 - ActivityPub: `/.well-known/webfinger`、`/.well-known/nodeinfo`、`/nodeinfo/2.0`、`/nodeinfo/2.1`、`/actor` 以下、および `/api/articles/{id}`
+- メールのドメイン確認: `POST /rpc/contact/check-domain`。メールアドレスの入力が800ms止まるたびに、ドメインがメールを受け取れるかを DNS で調べます。IP（IPv6 は /64）ごとに10分で30回までで、超えると429を返します。フォームは429を受け取ると送信できなくなります。フォームの送信ボタンは、必須の項目がそろい、ドメインを受信できると確認できたときだけ押せます。主なメールサービスのドメインの打ち間違いには修正候補を表示します（`web/src/lib/email-typo.ts`）。
 - お問い合わせ: `POST /rpc/contact/submit`。内容は Secrets Manager の `BCC_ADDRESS` 宛てにだけ送り、入力されたアドレスへの自動返信はしません。送信は IP（IPv6 は /64）ごとに1時間3件、全体で1日20件（UTC 区切り）までで、超えると429を返します。
 - 記事公開通知: `POST /rpc/federation-admin/publish-article-activity`。`Authorization: Bearer <FEDERATION_ADMIN_TOKEN>` が必要です。
 - `/actor/inbox` への POST は CloudFront Function が 403 を返します。API Gateway を直接呼んだ場合も CloudFront 用の秘密ヘッダーがないため 403 になります。

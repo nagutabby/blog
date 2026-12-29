@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import type { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import { allowContactSubmission, clientNetwork, DynamoRateLimitStore, MemoryRateLimitStore } from './rate-limit';
+import { allowContactSubmission, allowDomainCheck, clientNetwork, DynamoRateLimitStore, MemoryRateLimitStore } from './rate-limit';
 
 const secret = 'test-secret';
 const now = new Date('2026-01-01T00:30:00Z');
@@ -24,6 +24,15 @@ describe('contact rate limit', () => {
     for (let index = 0; index < 17; index += 1) await expect(submit(store, `198.51.100.${index}`)).resolves.toBe(true);
     await expect(submit(store, '203.0.113.1')).resolves.toBe(false);
     await expect(submit(store, '203.0.113.1', new Date('2026-01-02T00:00:00Z'))).resolves.toBe(true);
+  });
+
+  it('allows thirty domain checks in ten minutes without using the submission quota', async () => {
+    const store = new MemoryRateLimitStore();
+    const check = (at = now) => allowDomainCheck(store, { clientIP: '192.0.2.1', secret, now: at });
+    for (let index = 0; index < 30; index += 1) await expect(check()).resolves.toBe(true);
+    await expect(check()).resolves.toBe(false);
+    await expect(submit(store, '192.0.2.1')).resolves.toBe(true);
+    await expect(check(new Date('2026-01-01T00:40:00Z'))).resolves.toBe(true);
   });
 
   it('does not store the raw address', async () => {

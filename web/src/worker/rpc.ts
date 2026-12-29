@@ -1,12 +1,30 @@
-import { Hono, type MiddlewareHandler } from 'hono';
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { getArticle } from './content';
 import { constantTimeTokenMatches, signActivity, signHTTPRequest } from './crypto';
-import { allowContactSubmission } from './rate-limit';
+import { allowContactSubmission, allowDomainCheck } from './rate-limit';
+import { checkMailDomain } from './email-domain';
 import type { FederationAdminEnv, WorkerEnv } from './bindings';
 
+const domainPattern = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i;
+
+// CloudFront Function が設定する。ローカル開発では付かないので、まとめて1つの送信元として扱う
+const rateLimitClient = (context: Context<{ Bindings: WorkerEnv }>) => ({
+  clientIP: context.req.header('x-blog-client-ip') ?? 'unknown',
+  secret: context.env.FEDERATION_ADMIN_TOKEN
+});
+
 const contactRoutes = new Hono<{ Bindings: WorkerEnv }>().post(
+  '/check-domain',
+  zValidator('json', z.object({ domain: z.string().max(253).regex(domainPattern) })),
+  async (context) => {
+    if (!await allowDomainCheck(context.env.RATE_LIMITS, rateLimitClient(context))) {
+      return context.json({ error: 'Too many requests' }, 429);
+    }
+    return context.json({ deliverable: await checkMailDomain(context.req.valid('json').domain) }, 200);
+  }
+).post(
   '/submit',
   zValidator('json', z.object({
     name: z.string(),
@@ -34,11 +52,7 @@ const contactRoutes = new Hono<{ Bindings: WorkerEnv }>().post(
       "'": '&#39;'
     })[character] ?? character);
 
-    const allowed = await allowContactSubmission(context.env.RATE_LIMITS, {
-      // CloudFront Function が設定する。ローカル開発では付かないので、まとめて1つの送信元として扱う
-      clientIP: context.req.header('x-blog-client-ip') ?? 'unknown',
-      secret: context.env.FEDERATION_ADMIN_TOKEN
-    });
+    const allowed = await allowContactSubmission(context.env.RATE_LIMITS, rateLimitClient(context));
     if (!allowed) return context.json({ error: 'Too many requests' }, 429);
 
     // 宛先は管理者だけ。入力されたアドレスへ送ると、第三者への迷惑メールに使われるため、自動返信はしない

@@ -1,4 +1,8 @@
 # pre-commit: 全commitでmjsのテストを実行し、commitするmjsの構文を検査する。CIでも `lefthook run pre-commit --all-files --force` で同じ検査を行う
+# フックはリポジトリ直下からの相対パスでlefthookを起動する。指定しないと、最後にインストールした場所の絶対パスが
+# .git/hooks に書き込まれ、worktreeを消したときなどに起動できなくなる
+lefthook: web/node_modules/.bin/lefthook
+
 pre-commit:
   jobs:
     - name: mjs-syntax

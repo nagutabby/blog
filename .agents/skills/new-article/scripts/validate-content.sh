@@ -82,12 +82,12 @@ case "$TYPE" in
   articles)
     required_fields="id title emoji is_draft"
     present_only_fields=""
-    allowed_fields="id title emoji is_draft"
+    allowed_fields="id title emoji is_draft prev next"
     ;;
   reviews)
     required_fields="id title description emoji rating is_draft"
     present_only_fields="jp_e_code"
-    allowed_fields="id title description jp_e_code emoji rating is_draft"
+    allowed_fields="id title description jp_e_code emoji rating is_draft prev next"
     ;;
   *)
     required_fields=""
@@ -135,6 +135,19 @@ if [ -n "$ID" ]; then
   if [ "$count" -gt 1 ]; then
     fail "id '$ID' が他のファイルと重複しています(${count}件ヒット)"
   fi
+fi
+
+# 5.5. prev / next(任意。同じ種類の投稿のidを指す)
+if [ -n "$TYPE" ]; then
+  for field in prev next; do
+    target=$(get_field "$field")
+    [ -z "$target" ] && continue
+    if [ "$target" = "$ID" ]; then
+      fail "$field が自分自身を指しています: '$target'"
+    elif ! grep -q -E "^id:[[:space:]]*\"?${target}\"?[[:space:]]*\$" "$REPO_ROOT/backend/content/$TYPE"/*.md; then
+      fail "$field が指す id が backend/content/$TYPE/ にありません: '$target'"
+    fi
+  done
 fi
 
 # 6. rating(reviewのみ、1〜5の整数)

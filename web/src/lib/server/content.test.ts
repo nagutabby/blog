@@ -67,7 +67,7 @@ afterAll(() => {
   fs.rmSync(contentDir, { recursive: true, force: true });
 });
 
-const { getAllRawData, getAllHTMLData, getHTMLData } = await import('./content');
+const { getAdjacentPosts, getAllRawData, getAllHTMLData, getHTMLData } = await import('./content');
 
 describe('getAllRawData', () => {
   it('記事一覧をArticle型にマッピングする', async () => {
@@ -123,6 +123,40 @@ describe('getAllHTMLData', () => {
     const [result] = await getAllHTMLData('articles');
 
     expect(result!.body).toContain('<h1');
+  });
+});
+
+describe('getAdjacentPosts', () => {
+  const link = (frontmatter: Record<string, unknown>) =>
+    writeReview('2025-02-01.md', { id: 'linking', is_draft: false, ...frontmatter }, '');
+
+  afterAll(() => fs.rmSync(path.join(contentDir, 'reviews', '2025-02-01.md')));
+
+  it('prevとnextが指す投稿を返す', () => {
+    link({ prev: 'my-review', next: 'my-review' });
+    const post = { id: 'my-review', title: '本のタイトル', emoji: '📚' };
+
+    expect(getAdjacentPosts('linking', 'reviews')).toEqual({ prev: post, next: post });
+  });
+
+  it('指定が無いか空なら何も返さない', () => {
+    link({ prev: '' });
+
+    expect(getAdjacentPosts('linking', 'reviews')).toEqual({ prev: undefined, next: undefined });
+  });
+
+  it('下書きを指す指定は表示しない', () => {
+    writeReview('2025-02-02.md', { id: 'draft-review', is_draft: true }, '');
+    link({ next: 'draft-review' });
+
+    expect(getAdjacentPosts('linking', 'reviews').next).toBeUndefined();
+    fs.rmSync(path.join(contentDir, 'reviews', '2025-02-02.md'));
+  });
+
+  it('存在しないidや、別の種類の投稿を指すとエラーにする', () => {
+    link({ next: 'my-article' });
+
+    expect(() => getAdjacentPosts('linking', 'reviews')).toThrow('my-article');
   });
 });
 

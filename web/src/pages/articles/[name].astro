@@ -5,7 +5,8 @@ import SiteHeader from '../../components/SiteHeader.astro';
 import DetailTitle from '../../components/DetailTitle.astro';
 import { detailLayout } from '$lib/detail-layout';
 import Date from '$lib/components/Date.svelte';
-import { getAllRawData, getHTMLData } from '$lib/server/content';
+import PostNavigation from '../../components/PostNavigation.astro';
+import { getAdjacentPosts, getAllRawData, getHTMLData } from '$lib/server/content';
 import type { Article } from '$lib/types/blog';
 
 export async function getStaticPaths() {
@@ -27,6 +28,7 @@ const article = await getHTMLData(Astro.params.name!, 'articles') as Article;
           <div class="my-3"><Date publishedAt={article.publishedAt} /></div>
           <Fragment set:html={article.body} />
         </article>
+        <PostNavigation {...getAdjacentPosts(article.id, 'articles')} basePath="articles" label="記事" />
       </div>
       <aside class={detailLayout.toc}>
         <nav class="toc" aria-label="目次"></nav>

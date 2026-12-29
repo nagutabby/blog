@@ -58,7 +58,8 @@ const readMarkdownFile = (contentType: ContentType, filename: string) => {
 const isDraftEntry = (parsed: ReturnType<typeof matter>): boolean =>
   typeof parsed.data.is_draft === 'boolean' ? parsed.data.is_draft : true;
 
-const listMarkdownEntries = (contentType: ContentType): MarkdownEntry[] =>
+// Every entry, drafts included. Only for checking references between posts.
+const listEntriesWithDrafts = (contentType: ContentType): MarkdownEntry[] =>
   fs
     .readdirSync(path.join(CONTENT_DIR, contentType))
     .filter((name) => name.endsWith('.md'))
@@ -67,8 +68,10 @@ const listMarkdownEntries = (contentType: ContentType): MarkdownEntry[] =>
       const publishedAt = parsePublishedAtFromFilename(filename);
       const parsed = readMarkdownFile(contentType, filename);
       return { id: parsed.data.id ?? '', publishedAt, parsed };
-    })
-    .filter((entry) => !isDraftEntry(entry.parsed));
+    });
+
+const listMarkdownEntries = (contentType: ContentType): MarkdownEntry[] =>
+  listEntriesWithDrafts(contentType).filter((entry) => !isDraftEntry(entry.parsed));
 
 const findMarkdownEntryById = (contentType: ContentType, id: string): MarkdownEntry => {
   const entry = listMarkdownEntries(contentType).find((e) => e.id === id);
@@ -125,6 +128,30 @@ export const getAllHTMLData = async (type: ContentType) => {
       body: await convertMarkdownToHtml(data.body)
     }))
   );
+};
+
+export type AdjacentPost = { id: string; title: string; emoji: string };
+export type AdjacentPosts = { prev?: AdjacentPost | undefined; next?: AdjacentPost | undefined };
+
+// frontmatterの prev / next が指す、同じ種類の投稿を返す。値は相手の id。
+// 指定が無ければ表示しない。下書きを指す場合は公開されるまで表示せず、
+// 存在しない id は書き間違いなのでビルドを失敗させる。
+export const getAdjacentPosts = (id: string, type: ContentType): AdjacentPosts => {
+  const entries = listEntriesWithDrafts(type);
+  const data = entries.find((entry) => entry.id === id)?.parsed.data;
+
+  const resolve = (key: 'prev' | 'next'): AdjacentPost | undefined => {
+    const targetId: unknown = data?.[key];
+    if (targetId === undefined || targetId === null || targetId === '') return undefined;
+    const target = entries.find((entry) => entry.id === targetId);
+    if (!target) {
+      throw new ContentError(500, `${type}/${id} の ${key} が指す投稿がありません: ${String(targetId)}`);
+    }
+    if (isDraftEntry(target.parsed)) return undefined;
+    return { id: target.id, title: target.parsed.data.title ?? '', emoji: target.parsed.data.emoji ?? '' };
+  };
+
+  return { prev: resolve('prev'), next: resolve('next') };
 };
 
 export const getHTMLData = async (id: string, type: ContentType): Promise<Article | Review> => {

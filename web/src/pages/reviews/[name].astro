@@ -6,7 +6,8 @@ import { detailLayout } from '$lib/detail-layout';
 import Date from '$lib/components/Date.svelte';
 import StarRating from '$lib/components/StarRating.svelte';
 import BookInfo from '$lib/components/BookInfo.svelte';
-import { getAllRawData, getHTMLData } from '$lib/server/content';
+import PostNavigation from '../../components/PostNavigation.astro';
+import { getAdjacentPosts, getAllRawData, getHTMLData } from '$lib/server/content';
 import type { Review } from '$lib/types/blog';
 
 export async function getStaticPaths() {
@@ -35,6 +36,7 @@ const review = await getHTMLData(Astro.params.name!, 'reviews') as Review;
             <BookInfo title={review.title} description={review.description} jpECode={review.jp_e_code} />
           </div>
         </article>
+        <PostNavigation {...getAdjacentPosts(review.id, 'reviews')} basePath="reviews" label="レビュー" />
       </div>
       <aside class={detailLayout.toc}>
         <nav class="toc" aria-label="目次"></nav>

@@ -1,0 +1,33 @@
+---
+// frontmatterの prev / next で指定した投稿へのリンク。指定が無ければ何も出さない。
+// 本文の見出しから目次を作るので、ここでは見出し要素を使わない。
+import Icon from '$lib/components/Icon.svelte';
+import { floating, floatingHover } from '$lib/floating';
+import type { AdjacentPosts } from '$lib/server/content';
+
+type Props = AdjacentPosts & { basePath: 'articles' | 'reviews'; label: string };
+const { prev, next, basePath, label } = Astro.props;
+// next だけのときも、右の列に置いて「次」の位置をそろえる
+const links = [
+  { post: prev, rel: 'prev', heading: `前の${label}`, column: '' },
+  { post: next, rel: 'next', heading: `次の${label}`, column: 'sm:col-start-2' }
+];
+---
+
+{(prev || next) && (
+  <nav aria-label={`前後の${label}`} class="grid w-full gap-4 sm:grid-cols-2">
+    {links.map(({ post, rel, heading, column }) => post && (
+      <a
+        href={`/${basePath}/${post.id}`}
+        rel={rel}
+        class={`card card-side bg-base-100 items-center gap-x-4 p-4 ${column} ${floating} ${floatingHover}`}
+      >
+        <Icon emoji={post.emoji} size="card" class="shrink-0" />
+        <span class="flex flex-col gap-y-1 min-w-0">
+          <span class="text-sm opacity-70">{heading}</span>
+          <span class="font-semibold text-white">{post.title}</span>
+        </span>
+      </a>
+    ))}
+  </nav>
+)}

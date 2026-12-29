@@ -729,7 +729,7 @@
         </ul>
       </div>
       <div class="slide-footer">
-        <span class="footnote"><budoux-ja>出典: AWS News Blog(2026年11月11日)、AWS Emulatorユーザーガイド</budoux-ja></span>
+        <span class="footnote"><budoux-ja>出典: 2026年11月11日のAWS News Blog、AWS Emulatorユーザーガイド</budoux-ja></span>
         <span class="page-number">2 / 20</span>
       </div>
     </div>
@@ -770,21 +770,21 @@
       <div class="content-center">
         <div class="minimal-list">
           <div class="minimal-item accent">
-            <div class="minimal-num">01</div>
+            <div class="minimal-num">1</div>
             <div class="minimal-content">
               <h3 class="minimal-title"><budoux-ja>仕様はAWS APIモデル</budoux-ja></h3>
               <p class="minimal-desc"><budoux-ja>SDKが使うモデルを元に、サービスごとの挙動を組み立てる</budoux-ja></p>
             </div>
           </div>
           <div class="minimal-item accent">
-            <div class="minimal-num">02</div>
+            <div class="minimal-num">2</div>
             <div class="minimal-content">
               <h3 class="minimal-title"><budoux-ja>構築と保守はAIエージェント</budoux-ja></h3>
               <p class="minimal-desc"><budoux-ja>Amazon Bedrock AgentCoreなどの上で、自律エージェントが担う</budoux-ja></p>
             </div>
           </div>
           <div class="minimal-item accent">
-            <div class="minimal-num">03</div>
+            <div class="minimal-num">3</div>
             <div class="minimal-content">
               <h3 class="minimal-title"><budoux-ja>検証は忠実度テスト</budoux-ja></h3>
               <p class="minimal-desc"><budoux-ja>ステータスからエラーコードまで本物のAWSと一致するかを、数万件で確認</budoux-ja></p>
@@ -793,7 +793,7 @@
         </div>
       </div>
       <div class="slide-footer">
-        <span class="footnote"><budoux-ja>出典: AWS News Blog(2026年11月11日)</budoux-ja></span>
+        <span class="footnote"><budoux-ja>出典: 2026年11月11日のAWS News Blog</budoux-ja></span>
         <span class="page-number">4 / 20</span>
       </div>
     </div>
@@ -810,14 +810,14 @@
         </thead>
         <tbody>
           <tr><td><budoux-ja>提供元</budoux-ja></td><td>AWS</td><td><budoux-ja>LocalStack社</budoux-ja></td></tr>
-          <tr><td><budoux-ja>ライセンス</budoux-ja></td><td>CC0</td><td><budoux-ja>プラン別の契約(Hobbyは非商用のみ)</budoux-ja></td></tr>
+          <tr><td><budoux-ja>ライセンス</budoux-ja></td><td>CC0</td><td><budoux-ja>プラン別の契約、Hobbyは非商用のみ</budoux-ja></td></tr>
           <tr><td><budoux-ja>費用</budoux-ja></td><td><budoux-ja>追加料金なし</budoux-ja></td><td><budoux-ja>商用は有料</budoux-ja></td></tr>
-          <tr><td><budoux-ja>権限(IAM)の許可・拒否の判定</budoux-ja></td><td><budoux-ja>判定しない</budoux-ja></td><td><budoux-ja>Base以上で判定</budoux-ja></td></tr>
+          <tr><td><budoux-ja>IAM権限の許可・拒否の判定</budoux-ja></td><td><budoux-ja>判定しない</budoux-ja></td><td><budoux-ja>Base以上で判定</budoux-ja></td></tr>
           <tr><td><budoux-ja>停止後のデータ保持</budoux-ja></td><td><budoux-ja>保持しない</budoux-ja></td><td><budoux-ja>Base以上で保持</budoux-ja></td></tr>
         </tbody>
       </table>
       <div class="slide-footer">
-        <span class="footnote"><budoux-ja>出典: AWS Emulatorユーザーガイド、LocalStack公式ドキュメント(Licensing)</budoux-ja></span>
+        <span class="footnote"><budoux-ja>出典: AWS Emulatorユーザーガイド、LocalStack公式ドキュメントのLicensing</budoux-ja></span>
         <span class="page-number">5 / 20</span>
       </div>
     </div>
@@ -835,7 +835,7 @@ USER 1000
 EXPOSE 9297
 ENTRYPOINT ["aws-emulator", "-b", "0.0.0.0"]</code></pre>
       <div class="slide-footer">
-        <span class="footnote"><budoux-ja>出典: AWS Emulatorユーザーガイド(Docker)から抜粋</budoux-ja></span>
+        <span class="footnote"><budoux-ja>出典: AWS EmulatorユーザーガイドのDockerの節から抜粋</budoux-ja></span>
         <span class="page-number">6 / 20</span>
       </div>
     </div>
@@ -1018,28 +1018,28 @@ vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) =&gt; {
       <div class="content-center">
         <div class="minimal-list">
           <div class="minimal-item accent">
-            <div class="minimal-num">01</div>
+            <div class="minimal-num">1</div>
             <div class="minimal-content">
               <h3 class="minimal-title"><budoux-ja>SDKもテストライブラリも、そのまま使える</budoux-ja></h3>
               <p class="minimal-desc"><budoux-ja>接続先とCA証明書を設定するだけで、本番と同じAWS SDKとvitestを使えた</budoux-ja></p>
             </div>
           </div>
           <div class="minimal-item accent">
-            <div class="minimal-num">02</div>
+            <div class="minimal-num">2</div>
             <div class="minimal-content">
               <h3 class="minimal-title"><budoux-ja>実際のAPIで検証</budoux-ja></h3>
               <p class="minimal-desc"><budoux-ja>条件付き書き込みやトークンの拒否など、モックでは再現しにくい挙動を確認できた</budoux-ja></p>
             </div>
           </div>
           <div class="minimal-item accent">
-            <div class="minimal-num">03</div>
+            <div class="minimal-num">3</div>
             <div class="minimal-content">
               <h3 class="minimal-title"><budoux-ja>本番に触れず何度でも</budoux-ja></h3>
               <p class="minimal-desc"><budoux-ja>追加料金なしで、CIの検証ジョブにも組み込めた</budoux-ja></p>
             </div>
           </div>
           <div class="minimal-item accent">
-            <div class="minimal-num">04</div>
+            <div class="minimal-num">4</div>
             <div class="minimal-content">
               <h3 class="minimal-title"><budoux-ja>退行を検出できる</budoux-ja></h3>
               <p class="minimal-desc"><budoux-ja>安全に関わるロジックを意図的に壊すと、1〜3件のテストが失敗した</budoux-ja></p>
@@ -1062,30 +1062,30 @@ vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) =&gt; {
       <div class="content-center">
         <div class="minimal-list">
           <div class="minimal-item accent">
-            <div class="minimal-num">01</div>
+            <div class="minimal-num">1</div>
             <div class="minimal-content">
               <h3 class="minimal-title"><budoux-ja>パッチ版が連続して公開</budoux-ja></h3>
               <p class="minimal-desc"><budoux-ja>バージョンはMAJOR.MINOR.PATCH、修正はPATCHで配布</budoux-ja></p>
             </div>
           </div>
           <div class="minimal-item accent">
-            <div class="minimal-num">02</div>
+            <div class="minimal-num">2</div>
             <div class="minimal-content">
               <h3 class="minimal-title"><budoux-ja>貢献はIssueのみ</budoux-ja></h3>
               <p class="minimal-desc"><budoux-ja>プルリクエストは受け付けない</budoux-ja></p>
             </div>
           </div>
           <div class="minimal-item warn">
-            <div class="minimal-num">03</div>
+            <div class="minimal-num">3</div>
             <div class="minimal-content">
               <h3 class="minimal-title"><budoux-ja>未解決のIssueは約500件</budoux-ja></h3>
-              <p class="minimal-desc"><budoux-ja>スタブ、Lambda、IaC対応に関するものが目立つ(2026年11月19日時点)</budoux-ja></p>
+              <p class="minimal-desc"><budoux-ja>2026年11月19日時点で、スタブ、Lambda、IaC対応に関するものが目立つ</budoux-ja></p>
             </div>
           </div>
         </div>
       </div>
       <div class="slide-footer">
-        <span class="footnote"><budoux-ja>出典: aws/aws-emulator(リリース、Issue)、AWS Emulatorユーザーガイド</budoux-ja></span>
+        <span class="footnote"><budoux-ja>出典: aws/aws-emulatorのリリースとIssue、AWS Emulatorユーザーガイド</budoux-ja></span>
         <span class="page-number">17 / 20</span>
       </div>
     </div>
@@ -1095,7 +1095,7 @@ vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) =&gt; {
   <section class="slide">
     <div class="slide-inner cols-1">
       <h2><budoux-ja>実装済みのAPIは全体の約6割</budoux-ja></h2>
-      <p class="lead"><budoux-ja>19,407件のうち12,287件が実装あり、残りはHTTP 501(Not Implemented)を返すスタブ</budoux-ja></p>
+      <p class="lead"><budoux-ja>19,407件のうち12,287件が実装あり、残りはHTTP 501 Not Implementedを返すスタブ</budoux-ja></p>
       <div class="bar-chart">
         <div class="bar-chart-col">
           <span class="bar-chart-value">118</span>
@@ -1118,9 +1118,9 @@ vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) =&gt; {
           <span class="bar-chart-label">100%</span>
         </div>
       </div>
-      <p class="flow-caption"><budoux-ja>横軸はサービスごとの実装率、縦軸はサービス数(全436)</budoux-ja></p>
+      <p class="flow-caption"><budoux-ja>全436サービスが対象、横軸はサービスごとの実装率、縦軸はサービス数</budoux-ja></p>
       <div class="slide-footer">
-        <span class="footnote"><budoux-ja>出典: aws/aws-emulator(59a8fb7c9、2026年11月18日)のopsを筆者が静的に集計</budoux-ja></span>
+        <span class="footnote"><budoux-ja>出典: 2026年11月18日のaws/aws-emulator 59a8fb7c9のopsを筆者が静的に集計</budoux-ja></span>
         <span class="page-number">18 / 20</span>
       </div>
     </div>
@@ -1136,12 +1136,12 @@ vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) =&gt; {
           <li><budoux-ja>IAMポリシーは評価されず、権限の誤りは検出できない</budoux-ja></li>
           <li><budoux-ja>状態はメモリ上のみで、停止すると消える</budoux-ja></li>
           <li><budoux-ja>単一アカウント・単一リージョンとして動く</budoux-ja></li>
-          <li><budoux-ja>未実装の操作はHTTP 501(Not Implemented)を返す</budoux-ja></li>
+          <li><budoux-ja>未実装の操作はHTTP 501 Not Implementedを返す</budoux-ja></li>
           <li><budoux-ja>セキュリティ修正は最新版にだけ出る</budoux-ja></li>
         </ul>
       </div>
       <div class="slide-footer">
-        <span class="footnote"><budoux-ja>出典: AWS Emulatorユーザーガイド(what-is、security、versioning)</budoux-ja></span>
+        <span class="footnote"><budoux-ja>出典: AWS Emulatorユーザーガイドのwhat-is、security、versioning</budoux-ja></span>
         <span class="page-number">19 / 20</span>
       </div>
     </div>

@@ -1,7 +1,8 @@
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
+import { listContentFiles } from './content-files.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '../..');
@@ -30,12 +31,11 @@ function stringField(value) {
 
 async function loadArticles() {
   const directory = path.join(repoRoot, 'backend/content/articles');
-  const filenames = (await readdir(directory)).filter((name) => name.endsWith('.md')).sort();
   const articles = [];
   const articleIDs = new Set();
 
-  for (const filename of filenames) {
-    const source = await readFile(path.join(directory, filename), 'utf8');
+  for (const { path: filePath, filename } of listContentFiles(directory)) {
+    const source = await readFile(filePath, 'utf8');
     const { data } = matter(source);
     // Match Astro's fail-closed default: a missing or malformed is_draft
     // field must never make an article public by accident.

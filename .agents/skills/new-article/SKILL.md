@@ -10,6 +10,7 @@ description: このブログの記事を新規作成するときに使う。タ�
 ## 規約
 
 - ファイル名は当日の `YYYY-MM-DD.md`。同日分があれば未使用の `YYYY-MM-DD-N.md` (`N` は2から)を使う。既存ファイルを上書きしない。
+- シリーズの記事は `backend/content/articles/<シリーズ名>/` に置く。シリーズ名は英小文字・数字・ハイフンにする。このディレクトリには `_series.md` が必須で、frontmatterに `title`(必須)と `description`(任意)を書く。シリーズに入れるかはユーザーの指定に従う。ファイル名は、直下と全シリーズを通して未使用のものにする。
 - `id` は英小文字・数字をハイフンでつないだスラッグで、`backend/content/articles/` と `backend/content/reviews/` の全体で一意にする。両ディレクトリの `id:` を確認する。
 - frontmatterは次の4フィールドだけにする。本文や定型見出しは追加しない。
 

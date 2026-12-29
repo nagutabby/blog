@@ -33,13 +33,28 @@ fail() {
 }
 
 # 1. 配置ディレクトリ
+# 直下は単独の投稿、1階層下のディレクトリはシリーズ(_series.mdが必須)
 TYPE=""
+GRANDPARENT_DIR=$(basename "$(cd "$(dirname "$FILE")/.." && pwd)")
 case "$PARENT_DIR" in
   articles | reviews)
     TYPE="$PARENT_DIR"
     ;;
   *)
-    fail "backend/content/articles/ または backend/content/reviews/ 直下に配置してください(実際の配置先: $PARENT_DIR)"
+    case "$GRANDPARENT_DIR" in
+      articles | reviews)
+        TYPE="$GRANDPARENT_DIR"
+        series_file="$(dirname "$FILE")/_series.md"
+        if [ ! -f "$series_file" ]; then
+          fail "シリーズのディレクトリには _series.md が必要です: $PARENT_DIR"
+        elif ! grep -q -E "^title:[[:space:]]*[^[:space:]]" "$series_file"; then
+          fail "_series.md に title を指定してください: $series_file"
+        fi
+        ;;
+      *)
+        fail "backend/content/articles/ または backend/content/reviews/ の直下か、その下のシリーズのディレクトリに配置してください(実際の配置先: $PARENT_DIR)"
+        ;;
+    esac
     ;;
 esac
 
@@ -129,9 +144,9 @@ if [ -n "$ID" ]; then
     fail "id は英小文字・数字をハイフンで繋いだkebab-caseにしてください(実際: '$ID')"
   fi
 
-  count=$(grep -h -E "^id:[[:space:]]*\"?${ID}\"?[[:space:]]*\$" \
-    "$REPO_ROOT"/backend/content/articles/*.md \
-    "$REPO_ROOT"/backend/content/reviews/*.md 2>/dev/null | wc -l | tr -d ' ')
+  count=$(grep -r -h --include='*.md' -E "^id:[[:space:]]*\"?${ID}\"?[[:space:]]*\$" \
+    "$REPO_ROOT"/backend/content/articles \
+    "$REPO_ROOT"/backend/content/reviews 2>/dev/null | wc -l | tr -d ' ')
   if [ "$count" -gt 1 ]; then
     fail "id '$ID' が他のファイルと重複しています(${count}件ヒット)"
   fi

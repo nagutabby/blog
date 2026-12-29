@@ -6,7 +6,8 @@ import DetailTitle from '../../components/DetailTitle.astro';
 import { detailLayout } from '$lib/detail-layout';
 import Date from '$lib/components/Date.svelte';
 import PostNavigation from '../../components/PostNavigation.astro';
-import { getAdjacentPosts, getAllRawData, getHTMLData } from '$lib/server/content';
+import SeriesNavigation from '../../components/SeriesNavigation.astro';
+import { getAdjacentPosts, getAllRawData, getHTMLData, getSeries } from '$lib/server/content';
 import type { Article } from '$lib/types/blog';
 
 export async function getStaticPaths() {
@@ -24,6 +25,7 @@ const article = await getHTMLData(Astro.params.name!, 'articles') as Article;
     <!-- 本文と目次を1つのグループにし、下の余白を共通にする(detail-layout.ts) -->
     <div class={detailLayout.group}>
       <div class={detailLayout.body} id="content">
+        <SeriesNavigation series={getSeries(article.id, 'articles')} currentId={article.id} basePath="articles" />
         <article class="prose max-w-full">
           <div class="my-3"><Date publishedAt={article.publishedAt} /></div>
           <Fragment set:html={article.body} />

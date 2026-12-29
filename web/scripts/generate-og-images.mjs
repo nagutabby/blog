@@ -10,6 +10,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
+import { listContentFiles } from './content-files.mjs';
 import { renderEmojiPng, renderOgPng, emojiSvg } from './emoji-images.mjs';
 
 const SITE_EMOJI = '🐱';
@@ -33,8 +34,8 @@ await write('og/site.png', await renderOgPng({ emoji: SITE_EMOJI, title: SITE_NA
 // 公開済みの記事・レビュー: frontmatterのid・title・emoji
 for (const type of ['articles', 'reviews']) {
   const directory = resolve(webRoot, '../backend/content', type);
-  for (const filename of (await readdir(directory)).filter((name) => name.endsWith('.md')).sort()) {
-    const { data } = matter(await readFile(join(directory, filename), 'utf8'));
+  for (const { path: filePath, filename } of listContentFiles(directory)) {
+    const { data } = matter(await readFile(filePath, 'utf8'));
     if (data.is_draft !== false) continue;
     if (!data.id || !data.title || !data.emoji) {
       throw new Error(`公開済みの${type}にはid・title・emojiが必要です: ${filename}`);

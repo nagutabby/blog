@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
 import { describe, expect, it } from 'vitest';
+import { listContentFiles } from './content-files.mjs';
 
 // OGP画像はCIにフォントが無いため手元で生成してコミットする。コミット漏れをここで検出する(生成: node scripts/generate-og-images.mjs)
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -14,8 +15,8 @@ const filesWith = (directory, extension) => readdirSync(directory).filter((name)
 /** @param {'articles' | 'reviews'} type @returns {string[]} 公開済みの記事・レビューのid */
 function publishedIds(type) {
   const directory = resolve(webRoot, '../backend/content', type);
-  return filesWith(directory, '.md')
-    .map((name) => matter(readFileSync(join(directory, name), 'utf8')).data)
+  return listContentFiles(directory)
+    .map((file) => matter(readFileSync(file.path, 'utf8')).data)
     .filter((data) => data.is_draft === false)
     .map((data) => data.id);
 }

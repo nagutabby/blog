@@ -7,7 +7,8 @@ import Date from '$lib/components/Date.svelte';
 import StarRating from '$lib/components/StarRating.svelte';
 import BookInfo from '$lib/components/BookInfo.svelte';
 import PostNavigation from '../../components/PostNavigation.astro';
-import { getAdjacentPosts, getAllRawData, getHTMLData } from '$lib/server/content';
+import SeriesNavigation from '../../components/SeriesNavigation.astro';
+import { getAdjacentPosts, getAllRawData, getHTMLData, getSeries } from '$lib/server/content';
 import type { Review } from '$lib/types/blog';
 
 export async function getStaticPaths() {
@@ -25,6 +26,7 @@ const review = await getHTMLData(Astro.params.name!, 'reviews') as Review;
     <!-- 本文と目次を1つのグループにし、下の余白を共通にする(detail-layout.ts) -->
     <div class={detailLayout.group}>
       <div class={detailLayout.body} id="content">
+        <SeriesNavigation series={getSeries(review.id, 'reviews')} currentId={review.id} basePath="reviews" />
         <article class="prose max-w-full">
           <div class="flex flex-col gap-y-4">
             <Date publishedAt={review.publishedAt} />

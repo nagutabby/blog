@@ -67,7 +67,7 @@ afterAll(() => {
   fs.rmSync(contentDir, { recursive: true, force: true });
 });
 
-const { getAdjacentPosts, getAllRawData, getAllHTMLData, getHTMLData } = await import('./content');
+const { getSeries, getAdjacentPosts, getAllRawData, getAllHTMLData, getHTMLData } = await import('./content');
 
 describe('getAllRawData', () => {
   it('記事一覧をArticle型にマッピングする', async () => {
@@ -166,6 +166,39 @@ describe('getAdjacentPosts', () => {
 
   it('公開していないidには何も返さない', () => {
     expect(ids('draft-review')).toEqual([undefined, undefined]);
+  });
+});
+
+describe('getSeries', () => {
+  const directory = path.join(contentDir, 'reviews', 'my-series');
+
+  beforeAll(() => {
+    fs.mkdirSync(directory);
+    fs.writeFileSync(path.join(directory, '_series.md'), '---\ntitle: 連載\n---\n');
+    writeReview('my-series/2025-02-10.md', { id: 'part-2', title: '第2回', emoji: '📚', is_draft: false }, '');
+    writeReview('my-series/2025-02-05.md', { id: 'part-1', title: '第1回', emoji: '📚', is_draft: false }, '');
+    writeReview('my-series/2025-02-20.md', { id: 'part-3', title: '第3回', emoji: '📚', is_draft: true }, '');
+  });
+  afterAll(() => fs.rmSync(directory, { recursive: true, force: true }));
+
+  it('同じディレクトリの公開している投稿を古い順に返す', () => {
+    const series = getSeries('part-2', 'reviews');
+
+    expect(series?.title).toBe('連載');
+    expect(series?.posts.map((post) => post.id)).toEqual(['part-1', 'part-2']);
+  });
+
+  it('シリーズの投稿も、単独の投稿と同じように取得できる', async () => {
+    await expect(getHTMLData('part-1', 'reviews')).resolves.toMatchObject({
+      title: '第1回',
+      publishedAt: new Date('2025-02-05')
+    });
+    expect(getAdjacentPosts('part-2', 'reviews').next?.id).toBe('my-review');
+  });
+
+  it('直下の投稿と下書きにはシリーズを返さない', () => {
+    expect(getSeries('my-review', 'reviews')).toBeUndefined();
+    expect(getSeries('part-3', 'reviews')).toBeUndefined();
   });
 });
 

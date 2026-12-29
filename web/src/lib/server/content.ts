@@ -1,6 +1,7 @@
 import { convertMarkdownToHtml } from '$lib/markdown';
 import matter from 'gray-matter';
 import fs from 'node:fs';
+import { listContentFiles, type Series } from '../../../scripts/content-files.mjs';
 import path from 'node:path';
 import type { Article, Review } from '$lib/types/blog';
 import memoize from 'lodash.memoize';
@@ -44,12 +45,12 @@ const parsePublishedAtFromFilename = (filename: string): Date => {
 type MarkdownEntry = {
   id: string;
   sequence: number;
+  series: Series | undefined;
   publishedAt: Date;
   parsed: ReturnType<typeof matter>;
 };
 
-const readMarkdownFile = (contentType: ContentType, filename: string) => {
-  const filePath = path.join(CONTENT_DIR, contentType, filename);
+const readMarkdownFile = (filePath: string) => {
   const raw = fs.readFileSync(filePath, 'utf-8');
   return matter(raw);
 };
@@ -60,16 +61,13 @@ const isDraftEntry = (parsed: ReturnType<typeof matter>): boolean =>
   typeof parsed.data.is_draft === 'boolean' ? parsed.data.is_draft : true;
 
 const listMarkdownEntries = (contentType: ContentType): MarkdownEntry[] =>
-  fs
-    .readdirSync(path.join(CONTENT_DIR, contentType))
-    .filter((name) => name.endsWith('.md'))
-    .sort()
-    .map((filename) => {
+  listContentFiles(path.join(CONTENT_DIR, contentType))
+    .map(({ path: filePath, filename, series }) => {
       const publishedAt = parsePublishedAtFromFilename(filename);
-      const parsed = readMarkdownFile(contentType, filename);
+      const parsed = readMarkdownFile(filePath);
       // 同じ日の投稿は、番号なしが1件目で、-2, -3 と続く
       const sequence = Number(filenameDatePattern.exec(filename)?.[2]?.slice(1) ?? 1);
-      return { id: parsed.data.id ?? '', sequence, publishedAt, parsed };
+      return { id: parsed.data.id ?? '', sequence, series, publishedAt, parsed };
     })
     .filter((entry) => !isDraftEntry(entry.parsed));
 
@@ -136,11 +134,27 @@ export type AdjacentPosts = { prev?: AdjacentPost | undefined; next?: AdjacentPo
 const toAdjacentPost = (entry: MarkdownEntry | undefined): AdjacentPost | undefined =>
   entry && { id: entry.id, title: entry.parsed.data.title ?? '', emoji: entry.parsed.data.emoji ?? '' };
 
+const byPublishedAtAscending = (a: MarkdownEntry, b: MarkdownEntry) =>
+  a.publishedAt.getTime() - b.publishedAt.getTime() || a.sequence - b.sequence;
+
+export type PostSeries = Series & { posts: AdjacentPost[] };
+
+// 投稿が属するシリーズと、その公開している投稿(古い順)。シリーズでなければ undefined。
+export const getSeries = (id: string, type: ContentType): PostSeries | undefined => {
+  const entries = listMarkdownEntries(type);
+  const series = entries.find((entry) => entry.id === id)?.series;
+  if (!series) return undefined;
+
+  const posts = entries
+    .filter((entry) => entry.series?.slug === series.slug)
+    .sort(byPublishedAtAscending)
+    .map((entry) => toAdjacentPost(entry)!);
+  return { ...series, posts };
+};
+
 // 公開している同じ種類の投稿を投稿日の順に並べて、前(1つ古い)と次(1つ新しい)を返す。
 export const getAdjacentPosts = (id: string, type: ContentType): AdjacentPosts => {
-  const entries = listMarkdownEntries(type).sort(
-    (a, b) => a.publishedAt.getTime() - b.publishedAt.getTime() || a.sequence - b.sequence
-  );
+  const entries = listMarkdownEntries(type).sort(byPublishedAtAscending);
   const index = entries.findIndex((entry) => entry.id === id);
   if (index < 0) return {};
 

@@ -3,7 +3,7 @@
 // SVGは /emoji/<名前>.svg としてビルド時に配信する(src/pages/emoji/[name].svg.ts)。
 
 /** ページ見出しなどコードで直接使う絵文字 */
-export const fixedEmojis = ['🐱', '📖', '📦'] as const;
+export const fixedEmojis = ['🐱', '📖', '📦', '📨'] as const;
 
 /** 絵文字を配信用のファイル名のファイル名(拡張子なし)にする。例: 🐱 → 1F431、🏳️ → 1F3F3 */
 export function emojiFileName(emoji: string): string {

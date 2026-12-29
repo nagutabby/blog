@@ -13,7 +13,7 @@ CloudFront ── 静的ページ・画像 ── S3
      └─ API パス ── API Gateway ── Lambda (Hono)
                                   ├─ ActivityPub
                                   ├─ お問い合わせ・記事通知
-                                  └─ DynamoDB (Follower / RelayConnection)
+                                  └─ DynamoDB (Follower / RelayConnection / RateLimit)
 ```
 
 - AWS リソースは [`infra/`](infra/README.md) の CDK で管理します。本番サイトは `https://blog.app.nagutabby.uk` です。

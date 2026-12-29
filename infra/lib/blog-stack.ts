@@ -79,6 +79,15 @@ export class BlogStack extends Stack {
       projectionType: dynamodb.ProjectionType.ALL
     });
 
+    // お問い合わせの送信回数。期限切れのカウンタはTTLで消えるので、残す必要はない
+    const rateLimitTable = new dynamodb.Table(this, 'RateLimits', {
+      tableName: 'blog-rate-limits',
+      partitionKey: { name: 'key', type: dynamodb.AttributeType.STRING },
+      billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+      timeToLiveAttribute: 'expiresAt',
+      removalPolicy: RemovalPolicy.DESTROY
+    });
+
     const runtimeSecret = new secretsmanager.Secret(this, 'RuntimeSecrets', {
       secretName: 'blog/runtime',
       description: 'Runtime keys and tokens for the blog APIs, including mail settings.',
@@ -132,12 +141,14 @@ export class BlogStack extends Stack {
         SITE_BASE_URL: siteBaseURL,
         FOLLOWER_TABLE: followerTable.tableName,
         RELAY_TABLE: relayTable.tableName,
+        RATE_LIMIT_TABLE: rateLimitTable.tableName,
         RUNTIME_SECRET_ARN: runtimeSecret.secretArn,
         ORIGIN_HEADER_SECRET_ARN: originHeaderSecret.secretArn
       }
     });
     followerTable.grantReadWriteData(apiFunction);
     relayTable.grantReadWriteData(apiFunction);
+    rateLimitTable.grant(apiFunction, 'dynamodb:UpdateItem');
     runtimeSecret.grantRead(apiFunction);
     originHeaderSecret.grantRead(apiFunction);
 
@@ -264,6 +275,15 @@ export class BlogStack extends Stack {
       comment: 'Rejects all ActivityPub inbox POST requests.'
     });
 
+    const clientIpFunction = new cloudfront.Function(this, 'SetClientIp', {
+      functionName: 'blog-set-client-ip',
+      code: cloudfront.FunctionCode.fromFile({
+        filePath: path.join(repoRoot, 'web/src/worker/cloudfront/set-client-ip.js')
+      }),
+      runtime: cloudfront.FunctionRuntime.JS_2_0,
+      comment: 'Passes the viewer IP to the API for contact form rate limiting.'
+    });
+
     const apiOrigin = new HttpOrigin(`${httpApi.apiId}.execute-api.${appRegion}.amazonaws.com`, {
       protocolPolicy: cloudfront.OriginProtocolPolicy.HTTPS_ONLY,
       customHeaders: {
@@ -313,7 +333,13 @@ export class BlogStack extends Stack {
         function: blockInboxFunction
       }]
     });
-    distribution.addBehavior('/rpc/*', apiOrigin, apiBehavior);
+    distribution.addBehavior('/rpc/*', apiOrigin, {
+      ...apiBehavior,
+      functionAssociations: [{
+        eventType: cloudfront.FunctionEventType.VIEWER_REQUEST,
+        function: clientIpFunction
+      }]
+    });
     distribution.addBehavior('/.well-known/*', apiOrigin, apiBehavior);
     distribution.addBehavior('/nodeinfo/*', apiOrigin, apiBehavior);
     distribution.addBehavior('/actor*', apiOrigin, apiBehavior);

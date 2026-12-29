@@ -81,6 +81,7 @@ describe('AWS Lambda HTTP API adapter', () => {
     vi.stubEnv('RUNTIME_SECRET_ARN', 'runtime-secret-arn');
     vi.stubEnv('FOLLOWER_TABLE', 'followers');
     vi.stubEnv('RELAY_TABLE', 'relays');
+    vi.stubEnv('RATE_LIMIT_TABLE', 'rate-limits');
     vi.spyOn(SecretsManagerClient.prototype, 'send')
       .mockResolvedValueOnce({ SecretString: 'origin-secret-value' } as never)
       .mockResolvedValueOnce({

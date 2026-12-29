@@ -1,5 +1,6 @@
 import type { WorkerEnv } from './bindings';
 import type { BlogDatabase, Follower, RelayConnection } from './db';
+import { MemoryRateLimitStore } from './rate-limit';
 
 export const siteBaseURL = 'https://blog.app.nagutabby.uk';
 
@@ -97,6 +98,7 @@ export class FakeBlogDatabase implements BlogDatabase {
 export function makeWorkerEnv(db = new FakeBlogDatabase()): WorkerEnv {
   return {
     DB: db,
+    RATE_LIMITS: new MemoryRateLimitStore(),
     SITE_BASE_URL: siteBaseURL,
     ACTOR_PUBLIC_KEY_PEM: '',
     ACTOR_PRIVATE_KEY_PEM: '',

@@ -9,6 +9,7 @@ This project manages the production blog in `ap-northeast-1` and its CloudFront 
 - Lambda/API Gateway HTTP API, guarded by a secret CloudFront origin header
 - Dedicated Lambda/API Gateway route for article publication notifications, authorized with the federation admin bearer token and throttled at the HTTP API stage
 - On-demand DynamoDB tables for followers and relay connections, with state/order GSIs, point-in-time recovery, and deletion protection
+- On-demand DynamoDB table for contact form rate limit counters, expired by TTL
 - Runtime Secrets Manager secret and generated CloudFront origin secret
 - Route 53 A/AAAA Alias records in the existing `app.nagutabby.uk` hosted zone
 - ACM DNS-validated certificate in `us-east-1`
@@ -52,4 +53,4 @@ After the new deploy role has been created, GitHub Actions can assume `blog-gith
 
 ## State safety
 
-The production stack has termination protection. DynamoDB tables, logs, buckets, and secrets use retain policies; the tables also have deletion protection and point-in-time recovery. Review every `cdk diff` before deployment. The only DNS records managed by this stack are `blog.app.nagutabby.uk` A and AAAA aliases plus the ACM validation record.
+The production stack has termination protection. The follower and relay connection tables, logs, buckets, and secrets use retain policies; those tables also have deletion protection and point-in-time recovery. Review every `cdk diff` before deployment. The only DNS records managed by this stack are `blog.app.nagutabby.uk` A and AAAA aliases plus the ACM validation record.

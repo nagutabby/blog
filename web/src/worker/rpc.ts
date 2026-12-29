@@ -3,6 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { getArticle } from './content';
 import { constantTimeTokenMatches, signActivity, signHTTPRequest } from './crypto';
+import { allowContactSubmission } from './rate-limit';
 import type { FederationAdminEnv, WorkerEnv } from './bindings';
 
 const contactRoutes = new Hono<{ Bindings: WorkerEnv }>().post(
@@ -33,12 +34,19 @@ const contactRoutes = new Hono<{ Bindings: WorkerEnv }>().post(
       "'": '&#39;'
     })[character] ?? character);
 
+    const allowed = await allowContactSubmission(context.env.RATE_LIMITS, {
+      // CloudFront Function が設定する。ローカル開発では付かないので、まとめて1つの送信元として扱う
+      clientIP: context.req.header('x-blog-client-ip') ?? 'unknown',
+      secret: context.env.FEDERATION_ADMIN_TOKEN
+    });
+    if (!allowed) return context.json({ error: 'Too many requests' }, 429);
+
+    // 宛先は管理者だけ。入力されたアドレスへ送ると、第三者への迷惑メールに使われるため、自動返信はしない
     const payload = {
       from: { email: context.env.FROM_ADDRESS, name: 'Hiroto Sasagawa' },
-      to: [{ email: message.email, name: message.name }],
-      bcc: [{ email: context.env.BCC_ADDRESS, name: 'Hiroto Sasagawa' }],
-      subject: 'お問い合わせを受け付けました',
-      html: `<!DOCTYPE HTML><html><p>お問い合わせ内容は以下の通りです。</p><ul><li>氏名: ${escapeHTML(message.name)}</li><li>メールアドレス: ${escapeHTML(message.email)}</li><li>本文: ${escapeHTML(message.text)}</li></ul><p>返信まで数日かかる場合がございます。予めご了承ください。</p></html>`
+      to: [{ email: context.env.BCC_ADDRESS, name: 'Hiroto Sasagawa' }],
+      subject: 'お問い合わせがありました',
+      html: `<!DOCTYPE HTML><html><p>お問い合わせ内容は以下の通りです。</p><ul><li>氏名: ${escapeHTML(message.name)}</li><li>メールアドレス: ${escapeHTML(message.email)}</li><li>本文: ${escapeHTML(message.text)}</li></ul></html>`
     };
 
     let response: Response;

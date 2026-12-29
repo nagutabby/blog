@@ -10,7 +10,18 @@ function cloudFrontFunction(source: string): (event: unknown) => unknown {
   return (event) => JSON.parse(JSON.stringify(runInNewContext(`${source}\nhandler(event);`, { event })));
 }
 
+const clientIPSource = readFileSync(resolve(process.cwd(), 'src/worker/cloudfront/set-client-ip.js'), 'utf8');
+
 describe('CloudFront viewer request functions', () => {
+  it('overwrites a client-supplied IP header with the viewer address', () => {
+    const setClientIP = cloudFrontFunction(clientIPSource);
+    const request = { method: 'POST', uri: '/rpc/contact/submit', headers: { 'x-blog-client-ip': { value: 'spoofed' } } };
+
+    expect(setClientIP({ request, viewer: { ip: '192.0.2.1' } })).toMatchObject({
+      headers: { 'x-blog-client-ip': { value: '192.0.2.1' } }
+    });
+  });
+
   it('rewrites Astro clean paths while preserving query strings', () => {
     const rewrite = cloudFrontFunction(staticRewriteSource);
     const request = { method: 'GET', uri: '/articles/example', querystring: { page: { value: '2' } } };

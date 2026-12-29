@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-secrets-manager';
 import { app } from './index';
 import { createDynamoBlogDatabase } from './db';
+import { createDynamoRateLimitStore } from './rate-limit';
 import type { FederationAdminEnv, WorkerEnv } from './bindings';
 
 export interface HttpApiV2Event {
@@ -61,6 +62,7 @@ export async function loadRuntimeEnv(): Promise<WorkerEnv> {
         }
         return {
           DB: createDynamoBlogDatabase(),
+          RATE_LIMITS: createDynamoRateLimitStore(),
           SITE_BASE_URL: process.env.SITE_BASE_URL ?? 'https://blog.app.nagutabby.uk',
           ACTOR_PUBLIC_KEY_PEM: values.ACTOR_PUBLIC_KEY_PEM!,
           ACTOR_PRIVATE_KEY_PEM: values.ACTOR_PRIVATE_KEY_PEM!,

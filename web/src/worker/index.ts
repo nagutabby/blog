@@ -3,8 +3,11 @@ import { handleActivityPubRequest } from './federation';
 import { rpcRoutes } from './rpc';
 import type { WorkerEnv } from './bindings';
 import { D1BlogDatabase } from './db';
+import { MemoryRateLimitStore } from './rate-limit';
 
 const app = new Hono<{ Bindings: WorkerEnv }>();
+// ローカル開発(wrangler)用。本番は lambda.ts が DynamoDB を使う
+const localRateLimits = new MemoryRateLimitStore();
 
 app.route('/rpc', rpcRoutes);
 app.get('/healthz', (context) => context.text('ok'));
@@ -44,6 +47,7 @@ export default {
   async fetch(request: Request, bindings: Env, executionContext: ExecutionContext): Promise<Response> {
     return await app.fetch(request, {
       DB: new D1BlogDatabase(bindings.DB),
+      RATE_LIMITS: localRateLimits,
       SITE_BASE_URL: bindings.SITE_BASE_URL,
       ACTOR_PUBLIC_KEY_PEM: bindings.ACTOR_PUBLIC_KEY_PEM,
       ACTOR_PRIVATE_KEY_PEM: bindings.ACTOR_PRIVATE_KEY_PEM,

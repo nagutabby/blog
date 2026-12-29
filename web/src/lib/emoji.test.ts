@@ -1,6 +1,8 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { emojiFileName as scriptEmojiFileName } from '../../scripts/emoji-images.mjs';
-import { emojiFileName, emojiUrl } from './emoji';
+import { emojiFileName, emojiUrl, fixedEmojis } from './emoji';
 
 describe('emojiFileName', () => {
   it.each([
@@ -19,5 +21,18 @@ describe('emojiFileName', () => {
 
   it('配信パスにする', () => {
     expect(emojiUrl('🐱')).toBe('/emoji/1F431.svg');
+  });
+});
+
+describe('fixedEmojis', () => {
+  // SVGは一覧にある絵文字だけが生成されるので、漏れるとページで画像が表示されない
+  it('ページに直接書いた絵文字をすべて含む', () => {
+    const pages = resolve(process.cwd(), 'src/pages');
+    const used = readdirSync(pages, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.astro'))
+      .flatMap((file) => [...readFileSync(join(pages, file), 'utf8').matchAll(/const emoji = '([^']+)'/g)].map((match) => match[1]!));
+
+    expect(used).toContain('📨');
+    expect(fixedEmojis).toEqual(expect.arrayContaining(used));
   });
 });

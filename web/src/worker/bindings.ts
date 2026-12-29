@@ -1,7 +1,9 @@
 import type { BlogDatabase } from './db';
+import type { RateLimitStore } from './rate-limit';
 
 export interface WorkerEnv {
   DB: BlogDatabase;
+  RATE_LIMITS: RateLimitStore;
   SITE_BASE_URL: string;
   ACTOR_PUBLIC_KEY_PEM: string;
   ACTOR_PRIVATE_KEY_PEM: string;

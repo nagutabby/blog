@@ -60,6 +60,12 @@ async function signedInboxRequest(activity: unknown, actorID: string, privateKey
   });
 }
 
+const contactInit = (clientIP: string): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'x-blog-client-ip': clientIP },
+  body: JSON.stringify({ name: 'Alice', email: 'alice@example.com', text: 'Hello' })
+});
+
 beforeEach(() => {
   vi.stubGlobal('crypto', webcrypto);
 });
@@ -176,6 +182,32 @@ describe('Hono Worker routes', () => {
     const payload = JSON.parse(String(sendEmail.mock.calls[0]?.[1]?.body)) as { html: string };
     expect(payload.html).toContain('&lt;Alice&gt;');
     expect(payload.html).toContain('&lt;script&gt;alert(&#34;x&#34;)&lt;/script&gt;');
+  });
+
+  it('sends contact mail only to the administrator, never to the submitted address', async () => {
+    const sendEmail = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(null, { status: 202 }));
+    vi.stubGlobal('fetch', sendEmail);
+
+    await request('/rpc/contact/submit', contactInit('192.0.2.1'));
+
+    const payload = JSON.parse(String(sendEmail.mock.calls[0]?.[1]?.body)) as Record<string, unknown>;
+    expect(payload.to).toEqual([{ email: 'bcc@example.com', name: 'Hiroto Sasagawa' }]);
+    expect(payload).not.toHaveProperty('cc');
+    expect(payload).not.toHaveProperty('bcc');
+  });
+
+  it('returns 429 without sending mail once a client exceeds its limit', async () => {
+    const sendEmail = vi.fn(async () => new Response(null, { status: 202 }));
+    vi.stubGlobal('fetch', sendEmail);
+    const env = makeWorkerEnv();
+
+    for (let index = 0; index < 3; index += 1) {
+      expect((await request('/rpc/contact/submit', contactInit('192.0.2.1'), env)).status).toBe(200);
+    }
+    const limited = await request('/rpc/contact/submit', contactInit('192.0.2.1'), env);
+    expect(limited.status).toBe(429);
+    expect(sendEmail).toHaveBeenCalledTimes(3);
+    expect((await request('/rpc/contact/submit', contactInit('192.0.2.2'), env)).status).toBe(200);
   });
 
   it('does not expose article publication notifications on the main API', async () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import ContactForm from './ContactForm.svelte';
 import { tick } from 'svelte';
@@ -13,6 +13,11 @@ vi.mock('$lib/client/backendClient', () => ({
 describe('お問い合わせフォーム', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.stubGlobal('location', { assign: vi.fn() });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   const fillForm = () => {
@@ -33,7 +38,7 @@ describe('お問い合わせフォーム', () => {
     expect(honeyPot.closest('.hidden')).toBeTruthy();
   });
 
-  it('適切な値を送信したときに成功メッセージが表示される', async () => {
+  it('適切な値を送信したときに送信完了画面へ移動する', async () => {
     submitContact.mockResolvedValue({ errors: {} });
     render(ContactForm);
     fillForm();
@@ -41,8 +46,9 @@ describe('お問い合わせフォーム', () => {
     await fireEvent.click(screen.getByRole('button', { name: '送信' }));
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent('お問い合わせを受け付けました。ご連絡までしばらくお待ちください。');
+      expect(window.location.assign).toHaveBeenCalledWith('/contact/complete');
     });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(submitContact).toHaveBeenCalledWith({
       name: '氏名',
       email: 'user@example.com',

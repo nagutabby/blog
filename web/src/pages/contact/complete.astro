@@ -1,0 +1,17 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import SiteHeader from '../../components/SiteHeader.astro';
+
+const emoji = '📨';
+const title = '送信完了';
+const description = 'お問い合わせを受け付けました';
+---
+
+<SiteLayout {title} {description}>
+  <meta slot="head" name="robots" content="noindex" />
+  <SiteHeader {title} {emoji} />
+  <main class="container px-3 lg:px-12 py-6 mx-auto text-center">
+    <p class="text-lg">お問い合わせを受け付けました。ご連絡までしばらくお待ちください。</p>
+    <a href="/" class="btn btn-neutral mt-8">ホームへ戻る</a>
+  </main>
+</SiteLayout>

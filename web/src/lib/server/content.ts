@@ -43,6 +43,7 @@ const parsePublishedAtFromFilename = (filename: string): Date => {
 
 type MarkdownEntry = {
   id: string;
+  sequence: number;
   publishedAt: Date;
   parsed: ReturnType<typeof matter>;
 };
@@ -58,8 +59,7 @@ const readMarkdownFile = (contentType: ContentType, filename: string) => {
 const isDraftEntry = (parsed: ReturnType<typeof matter>): boolean =>
   typeof parsed.data.is_draft === 'boolean' ? parsed.data.is_draft : true;
 
-// Every entry, drafts included. Only for checking references between posts.
-const listEntriesWithDrafts = (contentType: ContentType): MarkdownEntry[] =>
+const listMarkdownEntries = (contentType: ContentType): MarkdownEntry[] =>
   fs
     .readdirSync(path.join(CONTENT_DIR, contentType))
     .filter((name) => name.endsWith('.md'))
@@ -67,11 +67,11 @@ const listEntriesWithDrafts = (contentType: ContentType): MarkdownEntry[] =>
     .map((filename) => {
       const publishedAt = parsePublishedAtFromFilename(filename);
       const parsed = readMarkdownFile(contentType, filename);
-      return { id: parsed.data.id ?? '', publishedAt, parsed };
-    });
-
-const listMarkdownEntries = (contentType: ContentType): MarkdownEntry[] =>
-  listEntriesWithDrafts(contentType).filter((entry) => !isDraftEntry(entry.parsed));
+      // 同じ日の投稿は、番号なしが1件目で、-2, -3 と続く
+      const sequence = Number(filenameDatePattern.exec(filename)?.[2]?.slice(1) ?? 1);
+      return { id: parsed.data.id ?? '', sequence, publishedAt, parsed };
+    })
+    .filter((entry) => !isDraftEntry(entry.parsed));
 
 const findMarkdownEntryById = (contentType: ContentType, id: string): MarkdownEntry => {
   const entry = listMarkdownEntries(contentType).find((e) => e.id === id);
@@ -133,25 +133,18 @@ export const getAllHTMLData = async (type: ContentType) => {
 export type AdjacentPost = { id: string; title: string; emoji: string };
 export type AdjacentPosts = { prev?: AdjacentPost | undefined; next?: AdjacentPost | undefined };
 
-// frontmatterの prev / next が指す、同じ種類の投稿を返す。値は相手の id。
-// 指定が無ければ表示しない。下書きを指す場合は公開されるまで表示せず、
-// 存在しない id は書き間違いなのでビルドを失敗させる。
+const toAdjacentPost = (entry: MarkdownEntry | undefined): AdjacentPost | undefined =>
+  entry && { id: entry.id, title: entry.parsed.data.title ?? '', emoji: entry.parsed.data.emoji ?? '' };
+
+// 公開している同じ種類の投稿を投稿日の順に並べて、前(1つ古い)と次(1つ新しい)を返す。
 export const getAdjacentPosts = (id: string, type: ContentType): AdjacentPosts => {
-  const entries = listEntriesWithDrafts(type);
-  const data = entries.find((entry) => entry.id === id)?.parsed.data;
+  const entries = listMarkdownEntries(type).sort(
+    (a, b) => a.publishedAt.getTime() - b.publishedAt.getTime() || a.sequence - b.sequence
+  );
+  const index = entries.findIndex((entry) => entry.id === id);
+  if (index < 0) return {};
 
-  const resolve = (key: 'prev' | 'next'): AdjacentPost | undefined => {
-    const targetId: unknown = data?.[key];
-    if (targetId === undefined || targetId === null || targetId === '') return undefined;
-    const target = entries.find((entry) => entry.id === targetId);
-    if (!target) {
-      throw new ContentError(500, `${type}/${id} の ${key} が指す投稿がありません: ${String(targetId)}`);
-    }
-    if (isDraftEntry(target.parsed)) return undefined;
-    return { id: target.id, title: target.parsed.data.title ?? '', emoji: target.parsed.data.emoji ?? '' };
-  };
-
-  return { prev: resolve('prev'), next: resolve('next') };
+  return { prev: toAdjacentPost(entries[index - 1]), next: toAdjacentPost(entries[index + 1]) };
 };
 
 export const getHTMLData = async (id: string, type: ContentType): Promise<Article | Review> => {

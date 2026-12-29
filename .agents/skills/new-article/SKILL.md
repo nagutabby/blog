@@ -22,7 +22,6 @@ description: このブログの記事を新規作成するときに使う。タ�
   ---
   ```
 
-- 前後の記事を表示したい場合だけ、任意の `prev` / `next` に、同じ種類(記事)の投稿の `id` を書く。指定した側にだけ表示されるので、相互にたどれるようにするなら相手のファイルにも書く。ユーザーが頼まない限り追加しない。
 - `is_draft: true` は、空の本文を公開しないために必須。ユーザーが本文を完成させた後に `false` に変更できる。
 - 記事のアイコンは画像ファイルではなく、内容に合う絵文字1つを `emoji` に直接書く。`image` フィールドと画像ファイルは使わない。絵文字はサイトがFluent Emoji FlatのSVGで表示するため、Fluent Emoji Flatで表示できるものだけ使える(`web/scripts/emoji-svg.mjs` の `hasFluentEmoji`。検証スクリプトがNGにする)。
 - `web/static/content/templates/article.md` は現行のfrontmatterと食い違うため参照しない。

@@ -1,4 +1,4 @@
-import { describe, it, expect, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -127,36 +127,45 @@ describe('getAllHTMLData', () => {
 });
 
 describe('getAdjacentPosts', () => {
-  const link = (frontmatter: Record<string, unknown>) =>
-    writeReview('2025-02-01.md', { id: 'linking', is_draft: false, ...frontmatter }, '');
+  // ファイル名順(-10, -2, 番号なし)とは違う順になることを確かめる
+  const files = {
+    '2025-02-01.md': { id: 'first', is_draft: false },
+    '2025-02-01-2.md': { id: 'second', is_draft: false },
+    '2025-02-01-10.md': { id: 'third', is_draft: false },
+    '2025-02-02.md': { id: 'draft-review', is_draft: true },
+    '2025-02-03.md': { id: 'fourth', is_draft: false }
+  };
 
-  afterAll(() => fs.rmSync(path.join(contentDir, 'reviews', '2025-02-01.md')));
-
-  it('prevとnextが指す投稿を返す', () => {
-    link({ prev: 'my-review', next: 'my-review' });
-    const post = { id: 'my-review', title: '本のタイトル', emoji: '📚' };
-
-    expect(getAdjacentPosts('linking', 'reviews')).toEqual({ prev: post, next: post });
+  beforeAll(() => {
+    for (const [filename, frontmatter] of Object.entries(files)) {
+      writeReview(filename, { title: frontmatter.id, emoji: '📚', ...frontmatter }, '');
+    }
+  });
+  afterAll(() => {
+    for (const filename of Object.keys(files)) fs.rmSync(path.join(contentDir, 'reviews', filename));
   });
 
-  it('指定が無いか空なら何も返さない', () => {
-    link({ prev: '' });
+  const ids = (id: string) => {
+    const { prev, next } = getAdjacentPosts(id, 'reviews');
+    return [prev?.id, next?.id];
+  };
 
-    expect(getAdjacentPosts('linking', 'reviews')).toEqual({ prev: undefined, next: undefined });
+  it('投稿日の順で前後を返し、同じ日は連番の順にする', () => {
+    expect(ids('second')).toEqual(['first', 'third']);
+    expect(getAdjacentPosts('second', 'reviews').prev).toEqual({ id: 'first', title: 'first', emoji: '📚' });
   });
 
-  it('下書きを指す指定は表示しない', () => {
-    writeReview('2025-02-02.md', { id: 'draft-review', is_draft: true }, '');
-    link({ next: 'draft-review' });
-
-    expect(getAdjacentPosts('linking', 'reviews').next).toBeUndefined();
-    fs.rmSync(path.join(contentDir, 'reviews', '2025-02-02.md'));
+  it('下書きは飛ばす', () => {
+    expect(ids('third')).toEqual(['second', 'fourth']);
   });
 
-  it('存在しないidや、別の種類の投稿を指すとエラーにする', () => {
-    link({ next: 'my-article' });
+  it('最初の投稿に前は無く、最新の投稿に次は無い', () => {
+    expect(ids('first')).toEqual([undefined, 'second']);
+    expect(ids('my-review')).toEqual(['fourth', undefined]);
+  });
 
-    expect(() => getAdjacentPosts('linking', 'reviews')).toThrow('my-article');
+  it('公開していないidには何も返さない', () => {
+    expect(ids('draft-review')).toEqual([undefined, undefined]);
   });
 });
 
